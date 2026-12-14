@@ -7,6 +7,8 @@
 
 const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
 
 class MockLocalStorage {
   constructor() {
@@ -214,10 +216,15 @@ describe('CineCloud Frontend Architecture & Logic Tests', () => {
   });
 
   describe('3. Strict Online vs Demo Data Isolation', () => {
-    it('should return mock movies and dynamic showtimes in Demo Mode', async () => {
+    it('should return 8 mock movies with real local poster files and dynamic showtimes in Demo Mode', async () => {
       API.state.isDemoMode = true;
       const movies = await API.getMovies();
-      assert.strictEqual(movies.length, 3);
+      assert.strictEqual(movies.length, 8);
+      for (const m of movies) {
+        assert.strictEqual(App.isSafePosterUrl(m.poster_url), true, `Unsafe poster URL on movie ${m.id}`);
+        const diskPath = path.join(__dirname, '..', 'public', m.poster_url);
+        assert.strictEqual(fs.existsSync(diskPath), true, `Missing local poster file: ${diskPath}`);
+      }
       const st99 = await API.getShowtimes(99);
       assert.ok(st99.length >= 2);
       assert.strictEqual(st99[0].movie_id, 99);
@@ -548,12 +555,37 @@ describe('CineCloud Frontend Architecture & Logic Tests', () => {
       assert.strictEqual(escaped.includes('&#039;'), true);
     });
 
-    it('should strictly validate poster URLs (http/https only, reject javascript:/data:)', () => {
+    it('should strictly validate poster URLs (http/https & vetted local posters only; reject traversal/svg/javascript:/data:)', () => {
       assert.strictEqual(App.isSafePosterUrl('https://cdn.example.com/poster.jpg'), true);
       assert.strictEqual(App.isSafePosterUrl('http://localhost:3000/img.png'), true);
+      assert.strictEqual(App.isSafePosterUrl('images/posters/avengers-endgame.jpg'), true);
+      assert.strictEqual(App.isSafePosterUrl('/images/posters/la-la-land.jpg'), true);
+      assert.strictEqual(App.isSafePosterUrl('../images/posters/avengers-endgame.jpg'), false);
+      assert.strictEqual(App.isSafePosterUrl('//evil.com/poster.jpg'), false);
+      assert.strictEqual(App.isSafePosterUrl('images/posters/evil.svg'), false);
       assert.strictEqual(App.isSafePosterUrl('javascript:alert(1)'), false);
       assert.strictEqual(App.isSafePosterUrl('data:text/html,<script>alert(1)</script>'), false);
       assert.strictEqual(App.isSafePosterUrl(''), false);
+    });
+
+    it('should fall back malicious poster_url to SVG while mapping blank seed poster_url to curated local posters', () => {
+      const maliciousHtml = Posters.buildPosterHtml({
+        id: 1,
+        title: 'Malicious Movie',
+        genre: 'Action',
+        poster_url: 'javascript:alert(1)'
+      });
+      assert.ok(maliciousHtml.includes('<svg'));
+      assert.strictEqual(maliciousHtml.includes('<img'), false);
+
+      const blankHtml = Posters.buildPosterHtml({
+        id: 5,
+        title: 'Interstellar',
+        genre: 'Sci-Fi',
+        poster_url: ''
+      });
+      assert.ok(blankHtml.includes('<img'));
+      assert.ok(blankHtml.includes('images/posters/interstellar.jpg'));
     });
 
     it('should render procedural SVG posters safely for titles with apostrophes and HTML characters', () => {

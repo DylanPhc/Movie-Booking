@@ -53,7 +53,7 @@ Frontend hoạt động mượt mà trong cả 2 môi trường:
 | :--- | :--- | :--- | :--- |
 | `price NUMERIC(10,2)` | String (ví dụ `"90000.00"`) | Cộng chuỗi sai lệch | Luôn ép kiểu `Number(showtime.price)` và tính đồng giá `price * seats.length` |
 | `start_time TIMESTAMP` | ISO 8601 UTC | Sai múi giờ trên máy quốc tế/CI | Định dạng cố định `timeZone: 'Asia/Ho_Chi_Minh'` trong `Intl.DateTimeFormat` |
-| `poster_url TEXT` | Rỗng `""` hoặc URL ngoài | Broken image hoặc XSS `javascript:` | Chỉ chấp nhận `http:`/`https:` qua `isSafePosterUrl()`; fallback sang **Procedural Editorial SVG Poster Art** (`public/js/posters.js`) qua DOM event listener (không dùng `onerror="..."` inline) |
+| `poster_url TEXT` | Rỗng `""` hoặc URL ngoài | Broken image hoặc XSS `javascript:` | Chỉ chấp nhận `http:`/`https:` hoặc đường dẫn poster nội bộ đã kiểm duyệt (`images/posters/*.jpg|jpeg|png|webp`) qua `isSafePosterUrl()`; chuỗi độc hại rơi về SVG an toàn, chuỗi rỗng map sang 8 poster rạp chuẩn `2:3` với fallback **Procedural Editorial SVG** (`public/js/posters.js`, không dùng `onerror="..."`) |
 | Chuỗi người dùng & tên phim | Có dấu nháy `'` hoặc HTML (`Ocean's Eleven`, `<script>`) | XSS hoặc SyntaxError trong attribute | Dùng `escapeHtml()` (giữ đúng giá trị `0`), loại bỏ toàn bộ `onclick="..."` / `href="javascript:void(0)"`, dùng `data-*` + event delegation |
 | `seat_label` (`A1..H10`) | Mảng chuỗi chưa sắp xếp | `sort()` thường xếp `A1, A10, A2` | Sắp xếp tự nhiên `Seats.compareSeatLabels()` (`A1, A2, ..., A10`) |
 | `booking_code` | `id` số nguyên hoặc `BK-<id>` | Hiển thị lệch giữa Ticket Modal và Wallet | Chuẩn hóa thống nhất dạng `BK-<id>` qua `App.formatBookingCode()` |

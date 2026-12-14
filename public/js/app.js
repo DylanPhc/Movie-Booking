@@ -107,6 +107,9 @@ const App = (() => {
     if (typeof url !== 'string') return false;
     const trimmed = url.trim();
     if (!trimmed) return false;
+    if (!trimmed.includes('..') && !trimmed.startsWith('//') && /^\/?images\/posters\/[a-z0-9._-]+\.(jpg|jpeg|png|webp)$/i.test(trimmed)) {
+      return true;
+    }
     try {
       const parsed = new URL(trimmed);
       return parsed.protocol === 'http:' || parsed.protocol === 'https:';

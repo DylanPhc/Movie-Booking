@@ -16,19 +16,51 @@ const Posters = (() => {
       .replace(/'/g, '&#039;');
   }
 
+  const LOCAL_POSTER_PATH_RE = /^\/?images\/posters\/[a-z0-9._-]+\.(jpg|jpeg|png|webp)$/i;
+
+  const CURATED_POSTER_ENTRIES = [
+    { keywords: ['avengers', 'endgame', 'biệt đội'], path: 'images/posters/avengers-endgame.jpg' },
+    { keywords: ['spider', 'no way home', 'người nhện'], path: 'images/posters/spiderman-no-way-home.jpg' },
+    { keywords: ['minion', 'monster', 'kẻ cắp mặt trăng'], path: 'images/posters/minions-and-monsters.jpg' },
+    { keywords: ['la la land', 'những kẻ khờ'], path: 'images/posters/la-la-land.jpg' },
+    { keywords: ['interstellar', 'hố đen'], path: 'images/posters/interstellar.jpg' },
+    { keywords: ['dune', 'hành tinh cát'], path: 'images/posters/dune-part-two.jpg' },
+    { keywords: ['inside out', 'mảnh ghép cảm xúc'], path: 'images/posters/inside-out-2.jpg' },
+    { keywords: ['oppenheimer'], path: 'images/posters/oppenheimer.jpg' }
+  ];
+
+  const CURATED_POSTER_LIST = CURATED_POSTER_ENTRIES.map(e => e.path);
+
   /**
-   * Strict URL sanitizer: only http: and https: URLs are accepted for posters.
+   * Strict URL sanitizer: accepts http:/https: URLs and vetted local poster paths only.
    */
   function isSafePosterUrl(url) {
     if (typeof url !== 'string') return false;
     const trimmed = url.trim();
     if (!trimmed) return false;
+    if (!trimmed.includes('..') && !trimmed.startsWith('//') && LOCAL_POSTER_PATH_RE.test(trimmed)) {
+      return true;
+    }
     try {
       const parsed = new URL(trimmed);
       return parsed.protocol === 'http:' || parsed.protocol === 'https:';
     } catch (e) {
       return false;
     }
+  }
+
+  /**
+   * Maps movies with blank poster_url (e.g. seed.sql rows) to curated local posters.
+   */
+  function resolveCuratedPosterUrl(movie) {
+    const title = String(movie?.title || '').toLowerCase();
+    for (const entry of CURATED_POSTER_ENTRIES) {
+      if (entry.keywords.some(kw => title.includes(kw))) {
+        return entry.path;
+      }
+    }
+    const idx = Math.abs(Number(movie?.id) || hashString(title)) % CURATED_POSTER_LIST.length;
+    return CURATED_POSTER_LIST[idx];
   }
 
   function hashString(str) {
@@ -157,8 +189,17 @@ const Posters = (() => {
   }
 
   function buildPosterHtml(movie) {
-    if (isSafePosterUrl(movie?.poster_url)) {
-      return `<img class="movie-poster-img" src="${escapeHtml(movie.poster_url.trim())}" alt="${escapeHtml(movie.title || 'Poster')}" data-movie-id="${escapeHtml(movie.id)}" loading="lazy">`;
+    const rawUrl = typeof movie?.poster_url === 'string' ? movie.poster_url.trim() : '';
+    if (rawUrl) {
+      if (isSafePosterUrl(rawUrl)) {
+        return `<img class="movie-poster-img" src="${escapeHtml(rawUrl)}" alt="${escapeHtml(movie.title || 'Poster')}" data-movie-id="${escapeHtml(movie.id)}" loading="lazy">`;
+      }
+      // Explicitly rejected unsafe/invalid non-empty URL -> always render safe procedural SVG
+      return getFallbackPosterHtml(movie?.title, movie?.genre, movie?.id, movie?.duration_min);
+    }
+    const curated = resolveCuratedPosterUrl(movie);
+    if (curated && isSafePosterUrl(curated)) {
+      return `<img class="movie-poster-img" src="${escapeHtml(curated)}" alt="${escapeHtml(movie?.title || 'Poster')}" data-movie-id="${escapeHtml(movie?.id)}" loading="lazy">`;
     }
     return getFallbackPosterHtml(movie?.title, movie?.genre, movie?.id, movie?.duration_min);
   }
@@ -187,6 +228,7 @@ const Posters = (() => {
   return {
     escapeHtml,
     isSafePosterUrl,
+    resolveCuratedPosterUrl,
     getProceduralPosterSvg,
     getFallbackPosterHtml,
     buildPosterHtml,

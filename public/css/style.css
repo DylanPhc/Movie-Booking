@@ -848,6 +848,7 @@ body {
 }
 
 .movie-card {
+  min-width: 0;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
@@ -882,17 +883,19 @@ body {
 
 .movie-poster-img {
   object-fit: cover;
+  object-position: center top;
   transition: transform 0.35s ease;
 }
 
 .movie-card:hover .movie-poster-img {
-  transform: scale(1.03);
+  transform: scale(1.04);
 }
 
 .movie-poster-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.42) 0%, transparent 32%, transparent 70%, rgba(15, 23, 42, 0.5) 100%);
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.48) 0%, transparent 34%, transparent 72%, rgba(15, 23, 42, 0.46) 100%);
   pointer-events: none;
 }
 
@@ -901,6 +904,7 @@ body {
   top: 0.7rem;
   left: 0.7rem;
   right: 3rem;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
@@ -929,6 +933,7 @@ body {
   position: absolute;
   top: 0.65rem;
   right: 0.65rem;
+  z-index: 2;
   width: 34px;
   height: 34px;
   border-radius: 50%;

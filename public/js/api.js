@@ -10,35 +10,93 @@ const API = (() => {
   const MOCK_MOVIES = [
     {
       id: 1,
-      title: 'Phim Mẫu 1: Vệ Binh Dải Ngân Hà',
-      description: 'Hành trình bảo vệ vũ trụ đầy kịch tính và hài hước của nhóm chiến binh bất đắc dĩ.',
-      duration_min: 120,
-      poster_url: '',
+      title: 'Avengers: Endgame',
+      description: 'Các siêu anh hùng còn sống sót tập hợp lần cuối để đảo ngược cú búng tay định mệnh và giải cứu vũ trụ.',
+      duration_min: 181,
+      poster_url: 'images/posters/avengers-endgame.jpg',
       genre: 'Hành động'
     },
     {
       id: 2,
-      title: 'Phim Mẫu 2: Tiệm Cà Phê Hoàng Tử',
-      description: 'Câu chuyện tình yêu và những tình huống dở khóc dở cười chốn đô thị hiện đại.',
-      duration_min: 105,
-      poster_url: '',
-      genre: 'Hài'
+      title: 'Spider-Man: No Way Home',
+      description: 'Đa vũ trụ rạn nứt khi phép thuật của Doctor Strange bị phá vỡ, buộc Peter Parker đối mặt những kẻ thù từ các chiều không gian khác.',
+      duration_min: 148,
+      poster_url: 'images/posters/spiderman-no-way-home.jpg',
+      genre: 'Hành động'
     },
     {
       id: 3,
-      title: 'Phim Mẫu 3: Mùa Hè Rực Rỡ',
-      description: 'Bản tình ca thanh xuân đằm thắm về những ký ức không thể nào quên.',
-      duration_min: 135,
-      poster_url: '',
+      title: 'Minions & Monsters',
+      description: 'Biệt đội Minions tinh nghịch vô tình đánh thức thế giới quái vật hỗn loạn với hàng loạt tình huống hài hước khó đỡ.',
+      duration_min: 98,
+      poster_url: 'images/posters/minions-and-monsters.jpg',
+      genre: 'Hài'
+    },
+    {
+      id: 4,
+      title: 'La La Land',
+      description: 'Bản tình ca rực rỡ giữa chàng nhạc công jazz và cô diễn viên trẻ đang theo đuổi ước mơ dưới ánh đèn Hollywood.',
+      duration_min: 128,
+      poster_url: 'images/posters/la-la-land.jpg',
       genre: 'Tình cảm'
+    },
+    {
+      id: 5,
+      title: 'Interstellar',
+      description: 'Nhóm phi hành gia vượt qua hố sâu vũ trụ nhằm tìm kiếm hành tinh mới có thể duy trì sự sống cho nhân loại.',
+      duration_min: 169,
+      poster_url: 'images/posters/interstellar.jpg',
+      genre: 'Khoa học viễn tưởng'
+    },
+    {
+      id: 6,
+      title: 'Dune: Hành Tinh Cát – Phần Hai',
+      description: 'Paul Atreides hợp lực cùng người Fremen trên hành tinh Arrakis để đòi lại công lý cho gia tộc và định hình tương lai đế chế.',
+      duration_min: 166,
+      poster_url: 'images/posters/dune-part-two.jpg',
+      genre: 'Khoa học viễn tưởng'
+    },
+    {
+      id: 7,
+      title: 'Inside Out 2: Những Mảnh Ghép Cảm Xúc 2',
+      description: 'Tâm trí tuổi dậy thì của Riley chào đón những cảm xúc mới đầy bất ngờ như Lo Âu, Ghen Tị và Xấu Hổ.',
+      duration_min: 96,
+      poster_url: 'images/posters/inside-out-2.jpg',
+      genre: 'Hoạt hình'
+    },
+    {
+      id: 8,
+      title: 'Oppenheimer',
+      description: 'Câu chuyện sử thi về nhà vật lý lý thuyết J. Robert Oppenheimer và dự án Manhattan đã làm thay đổi lịch sử thế giới.',
+      duration_min: 180,
+      poster_url: 'images/posters/oppenheimer.jpg',
+      genre: 'Tâm lý'
     }
   ];
 
+  function buildDemoDayTime(daysAhead, hour, minute) {
+    const d = new Date(Date.now() + daysAhead * 86400000);
+    d.setHours(hour, minute, 0, 0);
+    return d.toISOString();
+  }
+
   const MOCK_SHOWTIMES = [
-    { id: 1, movie_id: 1, theater: 'Phòng 1 (Standard)', total_rows: 8, seats_per_row: 10, start_time: new Date(Date.now() + 86400000).toISOString(), price: '90000.00' },
-    { id: 2, movie_id: 1, theater: 'Phòng 2 (VIP Dolby Atmos)', total_rows: 6, seats_per_row: 8, start_time: new Date(Date.now() + 172800000).toISOString(), price: '90000.00' },
-    { id: 3, movie_id: 2, theater: 'Phòng 1 (Standard)', total_rows: 8, seats_per_row: 10, start_time: new Date(Date.now() + 97200000).toISOString(), price: '80000.00' },
-    { id: 4, movie_id: 3, theater: 'Phòng 2 (VIP Dolby Atmos)', total_rows: 6, seats_per_row: 8, start_time: new Date(Date.now() + 180000000).toISOString(), price: '85000.00' }
+    { id: 1, movie_id: 1, theater: 'Phòng 1 (Standard)', total_rows: 8, seats_per_row: 10, start_time: buildDemoDayTime(1, 18, 30), price: '95000.00' },
+    { id: 2, movie_id: 1, theater: 'Phòng 2 (VIP Dolby Atmos)', total_rows: 6, seats_per_row: 8, start_time: buildDemoDayTime(2, 20, 15), price: '110000.00' },
+    { id: 3, movie_id: 2, theater: 'Phòng 1 (Standard)', total_rows: 8, seats_per_row: 10, start_time: buildDemoDayTime(1, 19, 15), price: '95000.00' },
+    { id: 4, movie_id: 2, theater: 'Phòng 2 (VIP Dolby Atmos)', total_rows: 6, seats_per_row: 8, start_time: buildDemoDayTime(2, 21, 0), price: '110000.00' },
+    { id: 5, movie_id: 3, theater: 'Phòng 1 (Standard)', total_rows: 8, seats_per_row: 10, start_time: buildDemoDayTime(1, 16, 45), price: '85000.00' },
+    { id: 6, movie_id: 3, theater: 'Phòng 2 (VIP Dolby Atmos)', total_rows: 6, seats_per_row: 8, start_time: buildDemoDayTime(2, 18, 0), price: '95000.00' },
+    { id: 7, movie_id: 4, theater: 'Phòng 2 (VIP Dolby Atmos)', total_rows: 6, seats_per_row: 8, start_time: buildDemoDayTime(1, 20, 0), price: '90000.00' },
+    { id: 8, movie_id: 4, theater: 'Phòng 1 (Standard)', total_rows: 8, seats_per_row: 10, start_time: buildDemoDayTime(2, 19, 30), price: '85000.00' },
+    { id: 9, movie_id: 5, theater: 'Phòng 1 (Standard)', total_rows: 8, seats_per_row: 10, start_time: buildDemoDayTime(1, 20, 30), price: '95000.00' },
+    { id: 10, movie_id: 5, theater: 'Phòng 2 (VIP Dolby Atmos)', total_rows: 6, seats_per_row: 8, start_time: buildDemoDayTime(2, 21, 15), price: '110000.00' },
+    { id: 11, movie_id: 6, theater: 'Phòng 2 (VIP Dolby Atmos)', total_rows: 6, seats_per_row: 8, start_time: buildDemoDayTime(1, 19, 45), price: '105000.00' },
+    { id: 12, movie_id: 6, theater: 'Phòng 1 (Standard)', total_rows: 8, seats_per_row: 10, start_time: buildDemoDayTime(2, 20, 45), price: '95000.00' },
+    { id: 13, movie_id: 7, theater: 'Phòng 1 (Standard)', total_rows: 8, seats_per_row: 10, start_time: buildDemoDayTime(1, 17, 15), price: '85000.00' },
+    { id: 14, movie_id: 7, theater: 'Phòng 2 (VIP Dolby Atmos)', total_rows: 6, seats_per_row: 8, start_time: buildDemoDayTime(2, 17, 30), price: '95000.00' },
+    { id: 15, movie_id: 8, theater: 'Phòng 2 (VIP Dolby Atmos)', total_rows: 6, seats_per_row: 8, start_time: buildDemoDayTime(1, 21, 0), price: '100000.00' },
+    { id: 16, movie_id: 8, theater: 'Phòng 1 (Standard)', total_rows: 8, seats_per_row: 10, start_time: buildDemoDayTime(2, 19, 0), price: '90000.00' }
   ];
 
   const state = {
