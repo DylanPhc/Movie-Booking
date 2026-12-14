@@ -1,114 +1,87 @@
 # Hướng Dẫn Tương Thích & Tích Hợp Frontend - Backend
 
-Tài liệu này giải quyết trọng tâm câu hỏi: **Làm sao để Frontend và Backend kết nối mượt mà, không gặp bất kỳ trở ngại nào về mặt tương thích trong quá trình phát triển độc lập lẫn khi tích hợp?**
+Tài liệu này mô tả kiến trúc giao tiếp giữa **Frontend** (`public/`) và **Backend** (`src/`) của hệ thống **CineCloud**, bảo đảm hoạt động tương thích tuyệt đối cả khi chạy tích hợp với PostgreSQL lẫn khi thử nghiệm Demo Offline độc lập.
 
 ---
 
-## 1. Cơ chế kết nối URL động (Base URL Autodetection)
+## 1. Cơ chế kết nối URL động (Base URL Autodetection) & Render Cold-Start
 
-Frontend cần hoạt động tốt trong cả 2 tình huống:
+Frontend hoạt động mượt mà trong cả 2 môi trường:
 1. **Chế độ Tích hợp (Production / Local Node.js)**:
    - Express phục vụ trực tiếp file tĩnh qua `app.use(express.static('public'))`.
-   - Cả Frontend và Backend đều chạy chung cổng (ví dụ: `http://localhost:3000`).
-   - Gọi API bằng đường dẫn tương đối (Relative path): `/api/movies`, `/api/bookings`.
-2. **Chế độ Phát triển Độc lập (Standalone Live Server / Vite / Dev Server)**:
-   - Frontend chạy ở port khác (ví dụ: `http://127.0.0.1:5500` từ VS Code Live Server).
-   - Backend chạy ở `http://localhost:3000`.
-   - Nếu gọi `/api/movies` tương đối sẽ bị 404 trên port 5500.
+   - Frontend gọi API bằng đường dẫn tương đối (`''` + `/api/movies`, `/api/bookings`, ...).
+2. **Chế độ Phát triển Độc lập (Standalone Live Server / Vite / Dev Server / `file://`)**:
+   - Khi mở từ `file://` hoặc cổng standalone (`5500`, `5501`, `5502`, `5173`, `63342`, `8080`), `API.getBaseUrl()` tự động trỏ về `http://localhost:3000`.
+   - Có thể ghi đè qua `localStorage.custom_api_url` trong modal **Cloud Diagnostics & Concurrency Lab** (`#diagnosticModal`).
 
-### Giải pháp xử lý trong `public/js/api.js`:
-```javascript
-function getBaseUrl() {
-  const custom = localStorage.getItem('custom_api_url');
-  if (custom) return custom.trim().replace(/\/$/, '');
-
-  if (window.location.protocol === 'file:') return 'http://localhost:3000';
-
-  // Standalone frontend dev servers (Live Server 5500, Vite 5173...)
-  const standaloneDevPorts = ['5500', '5501', '5502', '5173', '63342', '8080'];
-  if (standaloneDevPorts.includes(window.location.port)) return 'http://localhost:3000';
-
-  // Express host (mọi cổng 3000, 3001, 5000, Render, custom domain...) -> relative URL
-  return '';
-}
-```
-Frontend còn cung cấp **Backend Diagnostic Modal** cho phép người dùng đổi URL API hoặc bật ngay **Chế độ Demo Offline** mà không cần sửa code.
+### Render Free-Tier Cold-Start Banner & Timeout:
+- Mọi request trong `public/js/api.js` đều sử dụng `AbortController` timeout (mặc định `15s`, `/health` `12s`) để tránh treo giao diện khi mạng chậm.
+- Nếu `/health` khởi động ban đầu mất quá **2 giây** (trường hợp máy chủ Render Free Tier vừa thức dậy), Frontend hiển thị **Render Cold-Start Wake-Up Banner** kèm đồng hồ đếm giây, đếm ngược tự động thử lại và nút chuyển nhanh sang **Chế độ Demo**.
 
 ---
 
-## 2. Quản lý Xác thực & Token JWT (Authentication Compatibility)
+## 2. Phân Tách Tuyệt Đối Chế Độ Online vs Demo Mode
 
-### Quy trình:
-1. Khi người dùng đăng nhập (`POST /api/auth/login`) hoặc đăng ký (`POST /api/auth/register`), Backend trả về `{ token, user }`.
-2. Frontend lưu vào `localStorage`:
-   ```javascript
-   localStorage.setItem('auth_token', data.token);
-   localStorage.setItem('auth_user', JSON.stringify(data.user));
-   ```
-3. Mọi request cần quyền (như đặt vé, xem vé) đều đính kèm Header:
-   ```javascript
-   headers: {
-     'Content-Type': 'application/json',
-     'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
-   }
-   ```
-4. **Xử lý khi Token hết hạn (Mã 401)**:
-   - Nếu Backend trả về status `401 Unauthorized`, `api.js` tự động xóa token hỏng và điều hướng người dùng mở modal đăng nhập lại.
+Để tuân thủ nguyên tắc trung thực dữ liệu (Slide 14 & Slide 15):
+
+| Thành phần | Chế độ Online (`/health` 200 OK) | Chế độ Demo (`force_demo_mode` / DB lỗi / Offline) |
+| :--- | :--- | :--- |
+| `API.getMovies()` | Trả kết quả thật từ `GET /api/movies` (kể cả khi `[]`); báo lỗi thật + nút thử lại nếu lỗi mạng/500. | Trả `MOCK_MOVIES`. |
+| `API.getShowtimes(id)` | Trả kết quả thật từ `GET /api/movies/:id/showtimes` (không tự bịa suất chiếu khi `[]`). | Trả `MOCK_SHOWTIMES` hoặc suất chiếu mẫu. |
+| `API.getBookedSeats(id)` | Gọi `GET /api/showtimes/:id/booked-seats`; KHÔNG đọc `localStorage.demo_bookings`. | Đọc từ `localStorage.demo_bookings`. |
+| `Seats.initSeatMap(...)` | KHÔNG gọi `generateMockOccupiedSeats`; chỉ khóa ghế thật từ server. | Kết hợp `generateMockOccupiedSeats` + `demo_bookings`. |
+| `Auth.login` / `register` | Gọi API thật; **không bao giờ** giả lập thành công khi server trả `501` hoặc `0`. | Dùng `API.simulateAuthSuccess` (`mock_jwt_*`). |
+| `API.createBooking` / `getMyBookings` | Gọi API thật; **không bao giờ** hiển thị đặt vé thành công giả khi server lỗi `501`/`0`/`500`. | Lưu `demo_bookings` gắn nhãn `[MÔ PHỎNG DEMO]`. |
 
 ---
 
-## 3. Tương thích Kiểu Dữ Liệu giữa PostgreSQL và JavaScript
+## 3. Quản Lý Xác Thực, JWT Expiry & Lỗi 401
 
-| Dữ liệu Backend (PostgreSQL) | Kiểu trả về từ Driver `pg` | Rủi ro nếu không xử lý | Cách Frontend xử lý an toàn |
+1. Khi đăng nhập/đăng ký thành công, Frontend lưu `auth_token` và `auth_user` trong `localStorage`.
+2. **Kiểm tra hạn JWT (`exp`) khi khởi tạo (`Auth.init()`)**: Frontend giải mã payload Base64URL của JWT; nếu token đã quá hạn (`Date.now() >= payload.exp * 1000`), tự động xóa phiên đăng nhập.
+3. **Dọn token Demo cũ khi Online**: Khi `/health` xác nhận Backend đang Online (`200 OK`), nếu `auth_token` là token mô phỏng (`mock_jwt_*`), Frontend tự xóa để tránh gửi token giả lên PostgreSQL.
+4. **Phân biệt lỗi `401 Unauthorized`**:
+   - Trên `/api/auth/login` và `/api/auth/register` (ví dụ sai mật khẩu), `api.js` KHÔNG phát sự kiện `auth:expired` để tránh thông báo trùng lặp (double toast).
+   - Trên các route bảo vệ (`/api/bookings`, `/api/bookings/me`), `401` sẽ xóa token và phát `auth:expired` để yêu cầu đăng nhập lại.
+5. **Đăng xuất (`Auth.logout()`)**: Xóa `auth_token`, `auth_user` và dọn sạch `demo_bookings` nếu đang ở phiên Demo.
+
+---
+
+## 4. Tương Thích Kiểu Dữ Liệu PostgreSQL & Bảo Mật Giao Diện
+
+| Dữ liệu Backend (PostgreSQL) | Kiểu trả về từ `pg` | Rủi ro nếu không xử lý | Cách Frontend xử lý |
 | :--- | :--- | :--- | :--- |
-| `price NUMERIC(10,2)` | Chuỗi String (ví dụ: `"90000.00"`) | Cộng chuỗi `"90000.00" + "90000.00" = "90000.0090000.00"` | Luôn ép kiểu: `Number(price)` trước khi nhân số lượng hoặc cộng tổng |
-| `start_time TIMESTAMP` | Chuỗi ISO 8601 (ví dụ: `"2026-10-27T10:00:00.000Z"`) | Sai lệch múi giờ UTC vs Giờ Việt Nam (GMT+7) | Dùng `new Date(start_time).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })` |
-| `poster_url TEXT` | Chuỗi rỗng `""` trong dữ liệu mẫu `seed.sql` | Thẻ `<img>` bị vỡ icon (broken image) | Hiển thị poster mặc định hoặc SVG minh họa theo thể loại phim |
-| `theaters.total_rows` & `seats_per_row` | Số nguyên (8 x 10) | Không chọn được ghế nếu Backend query chưa join bảng `theaters` | Mặc định 8 hàng (A-H), mỗi hàng 10 ghế (1-10) khi backend trả `theater: "Phòng 1"` |
+| `price NUMERIC(10,2)` | String (ví dụ `"90000.00"`) | Cộng chuỗi sai lệch | Luôn ép kiểu `Number(showtime.price)` và tính đồng giá `price * seats.length` |
+| `start_time TIMESTAMP` | ISO 8601 UTC | Sai múi giờ trên máy quốc tế/CI | Định dạng cố định `timeZone: 'Asia/Ho_Chi_Minh'` trong `Intl.DateTimeFormat` |
+| `poster_url TEXT` | Rỗng `""` hoặc URL ngoài | Broken image hoặc XSS `javascript:` | Chỉ chấp nhận `http:`/`https:` qua `isSafePosterUrl()`; fallback sang **Procedural Editorial SVG Poster Art** (`public/js/posters.js`) qua DOM event listener (không dùng `onerror="..."` inline) |
+| Chuỗi người dùng & tên phim | Có dấu nháy `'` hoặc HTML (`Ocean's Eleven`, `<script>`) | XSS hoặc SyntaxError trong attribute | Dùng `escapeHtml()` (giữ đúng giá trị `0`), loại bỏ toàn bộ `onclick="..."` / `href="javascript:void(0)"`, dùng `data-*` + event delegation |
+| `seat_label` (`A1..H10`) | Mảng chuỗi chưa sắp xếp | `sort()` thường xếp `A1, A10, A2` | Sắp xếp tự nhiên `Seats.compareSeatLabels()` (`A1, A2, ..., A10`) |
+| `booking_code` | `id` số nguyên hoặc `BK-<id>` | Hiển thị lệch giữa Ticket Modal và Wallet | Chuẩn hóa thống nhất dạng `BK-<id>` qua `App.formatBookingCode()` |
 
 ---
 
-## 4. Xử lý Trạng thái Đang Phát triển của Backend (Mã 501 Stub)
+## 5. Xử Lý Tranh Chấp Ghế (`409 Conflict`) & Các Tính Năng Mở Rộng
 
-Hiện tại trong nhánh `main` và `feature/Backend`, các route sau đang là stub:
-```javascript
-// src/routes/auth.js
-router.post('/register', (req, res) => res.status(501).json({ error: 'Chưa làm' }));
-router.post('/login', (req, res) => res.status(501).json({ error: 'Chưa làm' }));
+### 5.1. Phục hồi `409 Conflict`
+Khi nhiều người chọn cùng một ghế, Backend transaction khóa suất chiếu và trả `409 Conflict`:
+- Frontend gọi lại `GET /api/showtimes/:id/booked-seats`, tự động bỏ chọn các ghế vừa bị đặt, khóa lại và chạy hiệu ứng rung (`.seat-conflict-shake`) trên sơ đồ.
+- Nếu không còn ghế nào được chọn, nút xác nhận giữ trạng thái `disabled`.
+- Hiển thị thông báo rõ ràng (`"Please choose another seat."` ở bản EN / `"Vui lòng chọn ghế khác."` ở bản VI).
 
-// src/routes/bookings.js
-router.post('/', (req, res) => res.status(501).json({ error: 'Chưa làm' }));
-router.get('/me', (req, res) => res.status(501).json({ error: 'Chưa làm' }));
-```
-
-### Chiến lược xử lý tương thích của Frontend:
-1. **Luôn ưu tiên gọi API thật**: Frontend gửi request chuẩn xác đến `/api/auth/*` và `/api/bookings/*`.
-2. **Bắt mã trạng thái 501 một cách êm ái**:
-   - Khi nhận mã 501 từ Backend, Frontend KHÔNG bị văng lỗi (crash).
-   - Frontend hiển thị thông báo rõ ràng cho người dùng:  
-     *"Tính năng này từ Backend đang được bạn phụ trách Backend phát triển (Kế hoạch tuần 2 & 3). Frontend đã chuyển sang chế độ Mô Phỏng Demo để bạn có thể kiểm thử toàn bộ luồng giao diện."*
-   - Cung cấp dữ liệu phiên giả lập lưu tạm trong `sessionStorage` để người kiểm thử có thể:
-     - Thử đăng ký / đăng nhập
-     - Chọn ghế, bấm xác nhận đặt vé, nhận mã vé QR
-     - Xem lại vé trong danh sách "Vé của tôi"
-3. **Khi Backend hoàn thành**:
-   - Chỉ cần Backend trả về mã `200` / `201`, Frontend sẽ lập tức kết nối và lưu trực tiếp vào PostgreSQL mà không cần sửa đổi bất kỳ dòng code Frontend nào!
+### 5.2. Kiến trúc Module Frontend (`public/`)
+- `public/js/i18n.js`: Hỗ trợ song ngữ **VI (mặc định) / EN** lưu trong `localStorage.cinecloud_lang`.
+- `public/js/posters.js`: Kiểm duyệt URL poster và sinh ảnh bìa SVG tỷ lệ `2:3` theo thể loại phim.
+- `public/js/qr.js`: Bộ mã hóa **ISO/IEC 18004 QR Code thuần JavaScript** (ECC Level M, không phụ thuộc thư viện ngoài), tạo mã QR quét được cho **Boarding Pass** (`CINECLOUD|BK-<id>|Movie|Room|Seats|Time`) và **QR Chia Sẻ Slide 19** (`window.location.href`), hỗ trợ tải PNG và In/Lưu PDF.
+- `public/js/seats.js`: Sơ đồ ghế 2.0 với lối đi trung tâm, phím mũi tên + `Space`/`Enter`, **Gợi ý chỗ đẹp (1–4 ghế)**, cảnh báo ghế trống lẻ 1 chỗ (orphan seat), pill ghế xóa nhanh & tự động làm mới ghế.
+- `public/js/app.js`: Spotlight Carousel, Quick Booking Bar, Catalog lọc theo `title`/`genre`/`description` + Watchlist (`♥`) + Sort, Modal Stack Manager (`Escape` chỉ đóng modal trên cùng, khóa cuộn `body`, ARIA đầy đủ), URL Hash Deep-Links (`#movie=1&showtime=2`, `#my-tickets`, `#diagnostics`), Ticket Wallet 2.0 và **Cloud Diagnostics & Concurrency Lab** (Sparkline `/health`, Burst Tester `min/avg/p95`, Visualizer 6 request tranh chấp đồng thời).
 
 ---
 
-## 5. Quy tắc Git để không xung đột (Conflict-Free Workflow)
+## 6. Kiểm Thử Tự Động & Phạm Vi File
 
-1. Nhánh `feature/Frontend`:
-   - **Chỉ sửa đổi và thêm mới**: Các file trong `public/` (`index.html`, `css/`, `js/`), thư mục tài liệu `docs/` và `doc/`.
-   - **Tuyệt đối không sửa**: `src/routes/auth.js` hay `src/routes/bookings.js` trên nhánh này (để tránh xung đột với bạn Hồ Minh Nhật làm Backend).
-2. Khi Backend code xong và đẩy lên `feature/Backend`, trưởng nhóm có thể merge tuần tự vào `main` hoặc rebase mà không bị conflict bất kỳ file nào.
-
----
-
-## 6. Hướng dẫn Load Test cho thành viên Frontend
-
-Vai trò trong README: **Nguyễn Đình Minh: Frontend, load test**.
-- Sau khi giao diện hoàn tất, có thể sử dụng các công cụ:
-  - **Artillery** hoặc **Autocannon** để test chịu tải các API `GET /health`, `GET /api/movies`, `GET /api/movies/1/showtimes`.
-  - **Lighthouse (Chrome DevTools)** để chấm điểm hiệu năng Frontend: Performance, Accessibility, Best Practices, SEO.
-  - Tối ưu kích thước assets: CSS tối giản, JS thuần không thư viện nặng, nén hình ảnh.
+- Toàn bộ thay đổi Frontend chỉ nằm trong `public/`, `test/`, `doc/`, `docs/` — **không đụng chạm** `src/`, `db/`, `scripts/`, `render.yaml`, `package.json`.
+- Chạy kiểm thử tự động:
+  ```bash
+  npm test
+  ```
+- Bộ kiểm thử `test/frontend.test.js` bao gồm **49 test cases** bằng `node:test` kiểm chứng Base URL, Online/Demo isolation, JWT expiry, 401/409 recovery, natural seat sort, XSS sanitization, `Asia/Ho_Chi_Minh` timezone, i18n, pure-JS QR matrix và Concurrency Lab.

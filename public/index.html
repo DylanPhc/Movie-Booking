@@ -5,364 +5,672 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CineCloud - Đặt Vé Xem Phim Trực Tuyến</title>
   <link rel="stylesheet" href="css/style.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎬</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23d91b42'/><path d='M9 10h14v12H9z' fill='none' stroke='%23fff' stroke-width='2.2'/><path d='M14 13l5 3-5 3z' fill='%23fff'/></svg>">
 </head>
 <body>
+  <a href="#catalogSection" class="skip-link" data-i18n="brand_skip">Bỏ qua đến danh sách phim</a>
+
+  <!-- ================= RENDER COLD-START WAKE-UP BANNER ================= -->
+  <div class="cold-start-banner" id="coldStartBanner" role="status" aria-live="polite" hidden>
+    <div class="cold-start-inner">
+      <div class="cold-start-spinner" aria-hidden="true"></div>
+      <div class="cold-start-text">
+        <strong data-i18n="cold_start_title">Máy chủ Render miễn phí đang khởi động lại...</strong>
+        <span id="coldStartDesc">Phiên đầu tiên sau thời gian nghỉ có thể mất 15–45 giây (0s).</span>
+      </div>
+      <div class="cold-start-actions">
+        <button type="button" class="btn btn-sm btn-light" id="coldStartRetryBtn" data-i18n="cold_start_retry">Thử kết nối ngay</button>
+        <button type="button" class="btn btn-sm btn-outline-light" id="coldStartDemoBtn" data-i18n="cold_start_demo">Dùng Demo ngay</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ================= SITE HEADER ================= -->
   <header class="site-header">
     <div class="header-container">
-      <a href="#catalogSection" class="brand-logo" onclick="window.scrollTo({top:0, behavior:'smooth'})">
-        <div class="brand-icon">🎬</div>
-        <div>Cine<span class="accent">Cloud</span></div>
+      <a href="#catalogSection" class="brand-logo" id="brandLogoLink">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+            <path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5"></path>
+          </svg>
+        </span>
+        <span class="brand-wordmark">Cine<span class="accent">Cloud</span></span>
       </a>
 
-      <!-- Search bar -->
-      <div class="nav-search">
-        <span class="search-icon">🔍</span>
-        <input type="text" id="searchInput" placeholder="Tìm kiếm tên phim, thể loại...">
+      <!-- Search bar (visible on all screen sizes including 375px mobile) -->
+      <div class="nav-search" role="search">
+        <span class="search-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+        </span>
+        <input type="text" id="searchInput" data-i18n-placeholder="search_placeholder" placeholder="Tìm tên phim, thể loại, mô tả..." autocomplete="off">
+        <button type="button" class="search-clear-btn" id="searchClearBtn" hidden data-i18n-aria-label="search_clear" aria-label="Xóa tìm kiếm">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
       </div>
 
       <!-- Header actions -->
       <div class="header-actions">
-        <!-- Status Pill (Kiểm tra Backend) -->
-        <div class="status-pill" id="statusPill" title="Bấm để kiểm tra kết nối API" onclick="App.openDiagnosticModal()">
-          <span class="status-dot online" id="statusDot"></span>
-          <span id="statusText">Đang kiểm tra...</span>
-        </div>
+        <button type="button" class="lang-switch-btn" id="langSwitchBtn" data-i18n-title="lang_toggle_title" title="Chuyển ngôn ngữ (VI / EN)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          <span id="langSwitchLabel">VI</span>
+        </button>
 
-        <!-- Auth buttons (khi chưa đăng nhập) -->
+        <button type="button" class="status-pill" id="statusPill" data-i18n-title="status_pill_title" title="Mở Chẩn đoán API & Cloud Lab">
+          <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+          <span id="statusText" data-i18n="status_checking">Đang kiểm tra...</span>
+        </button>
+
+        <!-- Auth buttons (logged-out) -->
         <div class="auth-buttons" id="authButtons">
-          <button class="btn btn-secondary btn-sm" onclick="App.openAuthModal('login')">Đăng nhập</button>
-          <button class="btn btn-primary btn-sm" onclick="App.openAuthModal('register')">Đăng ký</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="openLoginBtn" data-i18n="btn_login">Đăng nhập</button>
+          <button type="button" class="btn btn-primary btn-sm" id="openRegisterBtn" data-i18n="btn_register">Đăng ký</button>
         </div>
 
-        <!-- User profile badge (khi đã đăng nhập) -->
+        <!-- User profile badge (logged-in) -->
         <div class="user-profile-badge" id="userProfileBadge">
-          <div class="user-avatar" id="userAvatar">U</div>
-          <div>
+          <div class="user-avatar" id="userAvatar" aria-hidden="true">U</div>
+          <div class="user-meta">
             <div class="user-name" id="userName">Người dùng</div>
             <span class="user-role-tag" id="userRole">Thành viên</span>
           </div>
-          <button class="btn btn-secondary btn-sm" onclick="App.openMyBookingsModal()">🎟️ Vé của tôi</button>
-          <button class="btn btn-outline btn-sm" id="logoutBtn" title="Đăng xuất">Đăng xuất</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="openMyBookingsBtn">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+              <path d="M13 5v2M13 17v2M13 11v2"></path>
+            </svg>
+            <span data-i18n="btn_my_tickets">Vé của tôi</span>
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="logoutBtn" data-i18n="btn_logout">Đăng xuất</button>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- ================= HERO BANNER ================= -->
-  <section class="hero-section">
-    <div class="hero-content">
-      <div class="hero-pill">⚡ Đồ Án Cloud Computing • Node.js + PostgreSQL</div>
-      <h1 class="hero-title">Trải Nghiệm Điện Ảnh Đỉnh Cao Cùng <span>CineCloud</span></h1>
-      <p class="hero-subtitle">Hệ thống đặt vé xem phim trực tuyến thời gian thực, chọn chỗ ngồi tương tác và thanh toán tiện lợi.</p>
-      <div class="hero-ctas">
-        <a href="#catalogSection" class="btn btn-primary">🎬 Khám phá phim đang chiếu</a>
-        <button class="btn btn-secondary" onclick="App.openDiagnosticModal()">⚙️ Trạng thái hệ thống</button>
+  <!-- ================= FEATURED SPOTLIGHT HERO + QUICK BOOKING ================= -->
+  <section class="hero-wrapper" id="heroSection" aria-label="Featured Movies">
+    <div class="spotlight-shell">
+      <div class="spotlight-grid">
+        <div class="spotlight-copy">
+          <div class="spotlight-eyebrow">
+            <span class="spotlight-live-dot" aria-hidden="true"></span>
+            <span data-i18n="hero_badge">Đặt vé trực tuyến • PostgreSQL & Render</span>
+          </div>
+          <h1 class="spotlight-title" id="spotlightTitle" data-i18n="hero_empty_title">CineCloud Cinema — Đặt Vé Xem Phim Trực Tuyến</h1>
+          <div class="spotlight-meta" id="spotlightMeta"></div>
+          <p class="spotlight-desc" id="spotlightDesc" data-i18n="hero_empty_desc">Chọn phim, xem suất chiếu theo thời gian thực và chọn ghế ngồi tương tác không lo trùng vé.</p>
+          <div class="spotlight-ctas">
+            <button type="button" class="btn btn-primary" id="spotlightBookBtn">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+              </svg>
+              <span data-i18n="hero_book_now">Đặt vé ngay</span>
+            </button>
+            <button type="button" class="btn btn-outline-light" id="spotlightDetailsBtn" data-i18n="hero_view_details">Chi tiết phim</button>
+            <button type="button" class="btn btn-ghost-light" id="spotlightDiagBtn">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12h4l3-9 4 18 3-9h4"></path>
+              </svg>
+              <span data-i18n="hero_diagnostics">Cloud & API Lab</span>
+            </button>
+          </div>
+
+          <div class="spotlight-controls" id="spotlightControls" hidden>
+            <button type="button" class="spotlight-nav-btn" id="spotlightPrevBtn" data-i18n-aria-label="hero_prev_slide" aria-label="Phim nổi bật trước">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+            </button>
+            <div class="spotlight-dots" id="spotlightDots"></div>
+            <button type="button" class="spotlight-nav-btn" id="spotlightNextBtn" data-i18n-aria-label="hero_next_slide" aria-label="Phim nổi bật sau">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="spotlight-poster-stage">
+          <div class="spotlight-poster-frame" id="spotlightPoster">
+            <!-- Rendered dynamically from featured movie -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Booking Bar -->
+      <div class="quick-booking-bar" id="quickBookingBar">
+        <div class="quick-booking-label">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+          <span data-i18n="quick_book_title">Đặt vé nhanh</span>
+        </div>
+        <div class="quick-booking-field">
+          <label class="sr-only" for="quickMovieSelect" data-i18n="quick_movie_label">Chọn phim</label>
+          <select id="quickMovieSelect" class="quick-select">
+            <option value="" data-i18n="quick_movie_placeholder">-- Chọn phim đang chiếu --</option>
+          </select>
+        </div>
+        <div class="quick-booking-field">
+          <label class="sr-only" for="quickShowtimeSelect" data-i18n="quick_showtime_label">Chọn suất chiếu</label>
+          <select id="quickShowtimeSelect" class="quick-select" disabled>
+            <option value="" data-i18n="quick_showtime_placeholder">-- Chọn suất chiếu --</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary quick-book-submit" id="quickBookBtn" disabled data-i18n="quick_book_btn">Chọn ghế ngay</button>
       </div>
     </div>
   </section>
 
-  <!-- ================= MAIN CONTENT ================= -->
+  <!-- ================= MAIN CATALOG ================= -->
   <main class="main-container" id="catalogSection">
-    <div class="section-header">
-      <h2 class="section-title">🍿 Phim Đang Chiếu</h2>
-      <!-- Genre filter pills -->
-      <div class="genre-filter-pills" id="genreFilterPills">
-        <!-- Tự động sinh từ JS -->
+    <div class="catalog-top-bar">
+      <div class="catalog-title-group">
+        <h2 class="section-title" data-i18n="catalog_title">Phim Đang Chiếu</h2>
+        <span class="catalog-count-pill" id="catalogCountBadge">0 phim</span>
+      </div>
+
+      <div class="catalog-tools">
+        <button type="button" class="watchlist-filter-btn" id="watchlistFilterBtn" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+          </svg>
+          <span id="watchlistFilterLabel">Yêu thích (0)</span>
+        </button>
+
+        <div class="sort-control">
+          <label for="sortSelect" class="sort-label" data-i18n="sort_label">Sắp xếp</label>
+          <select id="sortSelect" class="sort-select">
+            <option value="default" data-i18n="sort_default">Mặc định</option>
+            <option value="duration-asc" data-i18n="sort_duration_asc">Thời lượng: Ngắn → Dài</option>
+            <option value="duration-desc" data-i18n="sort_duration_desc">Thời lượng: Dài → Ngắn</option>
+            <option value="title-asc" data-i18n="sort_title_asc">Tên phim: A → Z</option>
+          </select>
+        </div>
       </div>
     </div>
 
-    <!-- Movies grid -->
+    <div class="genre-filter-pills" id="genreFilterPills" role="tablist" aria-label="Genres"></div>
+
     <div class="movies-grid" id="moviesGrid">
-      <!-- Tự động render từ JS -->
+      <!-- Skeleton shimmer / Movie cards rendered by JS -->
     </div>
   </main>
 
   <!-- ================= MODAL: CHI TIẾT PHIM & SUẤT CHIẾU ================= -->
-  <div class="modal-backdrop" id="movieDetailsModal">
+  <div class="modal-backdrop" id="movieDetailsModal" role="dialog" aria-modal="true" aria-labelledby="modalMovieTitle">
     <div class="modal-card modal-lg">
       <div class="modal-header">
-        <h3 class="modal-title" id="modalMovieTitle">Chi tiết phim</h3>
-        <button class="modal-close-btn" onclick="App.closeModal('movieDetailsModal')">&times;</button>
+        <h3 class="modal-title" id="modalMovieTitle" data-i18n="movie_details_title">Chi tiết phim</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="movieDetailsModal" data-i18n-aria-label="modal_close" aria-label="Đóng">&times;</button>
       </div>
       <div class="modal-body">
-        <div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-bottom:1.5rem;">
-          <div style="flex:1;min-width:240px;">
-            <div style="display:flex;gap:0.5rem;margin-bottom:0.75rem;">
-              <span class="badge-genre" id="modalMovieGenre">Hành động</span>
-              <span class="badge-duration" id="modalMovieDuration">120 phút</span>
+        <div class="movie-detail-layout">
+          <div class="movie-detail-poster" id="modalMoviePosterWrap"></div>
+          <div class="movie-detail-info">
+            <div class="movie-detail-badges">
+              <span class="badge-genre" id="modalMovieGenre">--</span>
+              <span class="badge-duration" id="modalMovieDuration">--</span>
+              <button type="button" class="watchlist-inline-btn" id="modalWatchlistBtn" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+                </svg>
+                <span id="modalWatchlistLabel">Yêu thích</span>
+              </button>
             </div>
-            <p id="modalMovieDesc" style="color:var(--text-muted);font-size:0.95rem;line-height:1.6;">Mô tả phim...</p>
+            <p id="modalMovieDesc" class="movie-detail-desc"></p>
           </div>
         </div>
 
-        <h4 style="font-size:1.1rem;margin-top:1rem;border-top:1px solid var(--border-subtle);padding-top:1rem;">
-          📅 Chọn Suất Chiếu
-        </h4>
-        <div class="showtime-grid" id="modalShowtimesList">
-          <!-- Suất chiếu render từ JS -->
+        <div class="movie-detail-showtimes-head">
+          <h4 data-i18n="movie_details_showtimes">Lịch chiếu theo ngày</h4>
         </div>
+        <div id="modalShowtimesList" class="showtimes-grouped-wrap"></div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="App.closeModal('movieDetailsModal')">Đóng</button>
+        <button type="button" class="btn btn-secondary" data-close-modal="movieDetailsModal" data-i18n="modal_close">Đóng</button>
       </div>
     </div>
   </div>
 
-  <!-- ================= MODAL: CHỌN GHẾ TƯƠNG TÁC ================= -->
-  <div class="modal-backdrop" id="seatBookingModal">
-    <div class="modal-card modal-lg">
-      <div class="modal-header">
-        <div>
-          <h3 class="modal-title" id="seatModalMovieTitle">Chọn ghế xem phim</h3>
-          <div style="font-size:0.85rem;color:var(--text-muted);margin-top:0.2rem;">
-            Phòng: <span id="seatModalRoom" style="color:var(--accent-gold);font-weight:600;">Phòng 1</span> • Suất: <span id="seatModalShowtimeInfo">--:--</span>
+  <!-- ================= MODAL: UNIFIED 3-STEP BOOKING & SEAT MAP 2.0 ================= -->
+  <div class="modal-backdrop" id="seatBookingModal" role="dialog" aria-modal="true" aria-labelledby="seatModalMovieTitle">
+    <div class="modal-card modal-xl">
+      <div class="modal-header modal-header-booking">
+        <div class="booking-header-main">
+          <div class="booking-stepper" id="bookingStepper" aria-label="Booking progress">
+            <button type="button" class="step-pill completed" id="stepShowtimeBtn" data-i18n="step_1_showtime">1. Suất chiếu</button>
+            <span class="step-sep" aria-hidden="true">›</span>
+            <span class="step-pill active" data-i18n="step_2_seats">2. Chọn ghế</span>
+            <span class="step-sep" aria-hidden="true">›</span>
+            <span class="step-pill" data-i18n="step_3_ticket">3. Nhận vé</span>
+          </div>
+          <h3 class="modal-title" id="seatModalMovieTitle" data-i18n="booking_modal_title">Đặt vé xem phim</h3>
+          <div class="booking-subtitle">
+            <span data-i18n="booking_room_prefix">Phòng:</span> <strong id="seatModalRoom">--</strong> •
+            <span data-i18n="booking_time_prefix">Suất:</span> <strong id="seatModalShowtimeInfo">--:--</strong>
           </div>
         </div>
-        <button class="modal-close-btn" onclick="App.closeModal('seatBookingModal')">&times;</button>
+        <button type="button" class="modal-close-btn" data-close-modal="seatBookingModal" data-i18n-aria-label="modal_close" aria-label="Đóng">&times;</button>
       </div>
+
       <div class="modal-body">
+        <!-- In-Modal Showtime Switcher -->
+        <div class="in-modal-switcher-wrap" id="inModalSwitcherWrap">
+          <div class="switcher-label" data-i18n="booking_switcher_label">Đổi nhanh suất chiếu:</div>
+          <div class="in-modal-showtimes" id="inModalShowtimeSwitcher"></div>
+        </div>
+
         <div class="seat-booking-layout">
-          <!-- Sơ đồ rạp bên trái -->
-          <div>
+          <!-- Seat Map 2.0 Left Column -->
+          <div class="seat-map-stage">
+            <!-- Toolbar: Recommender + Freshness -->
+            <div class="seat-toolbar">
+              <div class="best-seat-group">
+                <span class="toolbar-label" data-i18n="best_seat_label">Gợi ý chỗ đẹp:</span>
+                <div class="best-seat-btns" id="bestSeatRecommender">
+                  <button type="button" class="chip-btn" data-recommend-count="1">1</button>
+                  <button type="button" class="chip-btn" data-recommend-count="2">2</button>
+                  <button type="button" class="chip-btn" data-recommend-count="3">3</button>
+                  <button type="button" class="chip-btn" data-recommend-count="4">4</button>
+                </div>
+              </div>
+
+              <div class="seat-freshness-group">
+                <span class="freshness-text" id="seatFreshnessText">--</span>
+                <button type="button" class="chip-btn" id="seatAutoRefreshToggle" aria-pressed="true">--</button>
+                <button type="button" class="chip-btn chip-btn-icon" id="refreshSeatsBtn" data-i18n-title="seats_refresh_btn" title="Làm mới ghế">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                    <path d="M16 16h5v5"></path>
+                  </svg>
+                  <span data-i18n="seats_refresh_btn">Làm mới ghế</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Inline Banners -->
+            <div class="inline-alert inline-alert-info" id="seatLoadBanner" role="status" aria-live="polite" hidden></div>
+            <div class="inline-alert inline-alert-danger" id="seatConflictBanner" role="alert" aria-live="assertive" hidden></div>
+            <div class="inline-alert inline-alert-warn" id="orphanSeatWarning" role="status" aria-live="polite" hidden></div>
+
             <div class="cinema-screen-wrap">
               <div class="cinema-screen"></div>
-              <div class="screen-label">MÀN HÌNH CHIẾU</div>
+              <div class="screen-label" data-i18n="screen_label">MÀN HÌNH CHIẾU</div>
             </div>
 
-            <!-- Các hàng ghế -->
-            <div class="seats-container" id="seatsGridContainer">
-              <!-- Render ghế từ seats.js -->
+            <div class="seats-scroll-frame">
+              <div class="seats-container" id="seatsGridContainer" role="grid" aria-label="Seat Map"></div>
             </div>
 
-            <!-- Chú thích loại ghế -->
+            <!-- Legend matching Slide 13 verbatim -->
             <div class="seat-legend">
               <div class="legend-item">
-                <div class="legend-swatch" style="background:var(--seat-standard);border:1px solid var(--seat-standard-border);"></div>
-                <span>Ghế thường</span>
+                <span class="legend-swatch swatch-standard" aria-hidden="true"></span>
+                <span data-i18n="legend_normal">Ghế thường</span>
               </div>
               <div class="legend-item">
-                <div class="legend-swatch" style="background:var(--seat-vip);border:1px solid var(--seat-vip-border);"></div>
-                <span>Ghế VIP</span>
+                <span class="legend-swatch swatch-vip" aria-hidden="true"></span>
+                <span data-i18n="legend_vip">Ghế VIP • Góc nhìn đẹp (Đồng giá suất chiếu)</span>
               </div>
               <div class="legend-item">
-                <div class="legend-swatch" style="background:var(--seat-selected);"></div>
-                <span>Đang chọn</span>
+                <span class="legend-swatch swatch-selected" aria-hidden="true"></span>
+                <span data-i18n="legend_selected">Đang chọn</span>
               </div>
               <div class="legend-item">
-                <div class="legend-swatch" style="background:var(--seat-occupied);"></div>
-                <span>Đã đặt</span>
+                <span class="legend-swatch swatch-occupied" aria-hidden="true"></span>
+                <span data-i18n="legend_occupied">Đã đặt</span>
               </div>
             </div>
           </div>
 
-          <!-- Bảng tóm tắt đặt vé bên phải -->
-          <div class="booking-summary-panel">
-            <h4 class="summary-title">Tóm Tắt Đơn Vé</h4>
+          <!-- Sticky Order Summary / Receipt Panel -->
+          <aside class="booking-summary-panel" aria-label="Order Summary">
+            <h4 class="summary-title" data-i18n="summary_title">Tóm Tắt Đơn Vé</h4>
             <div class="summary-row">
-              <span>Đơn giá vé:</span>
-              <span id="unitPriceValue" style="color:#fff;font-weight:600;">--</span>
+              <span data-i18n="summary_unit_price">Đơn giá vé:</span>
+              <span id="unitPriceValue" class="mono-val">--</span>
             </div>
             <div class="summary-row">
-              <span>Số ghế đã chọn:</span>
-              <span id="selectedSeatsCount" style="color:var(--accent-gold);font-weight:700;">0</span>
+              <span data-i18n="summary_selected_count">Số ghế đã chọn:</span>
+              <span id="selectedSeatsCount" class="mono-val accent-count">0</span>
             </div>
-            <div>
-              <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.4rem;">Vị trí ghế:</div>
-              <div class="selected-seats-pills" id="selectedSeatsPills">
-                <span style="color:var(--text-dim);font-size:0.85rem;">Chưa có ghế nào</span>
+
+            <div class="summary-seats-block">
+              <div class="summary-seats-head">
+                <span data-i18n="summary_seats_label">Vị trí ghế:</span>
+                <button type="button" class="text-action-btn" id="clearSeatsBtn" hidden data-i18n="summary_clear_all">Xóa tất cả</button>
+              </div>
+              <div class="selected-seats-pills" id="selectedSeatsPills" aria-live="polite">
+                <span class="summary-empty-hint" data-i18n="summary_no_seats">Chưa có ghế nào</span>
               </div>
             </div>
 
             <div class="total-price-box">
-              <div class="summary-row">
-                <span>Tổng cộng:</span>
-                <span class="total-price-val" id="totalPriceValue">0 ₫</span>
+              <div class="summary-row total-row">
+                <span data-i18n="summary_total">Tổng cộng:</span>
+                <span class="total-price-val mono-val" id="totalPriceValue">0 ₫</span>
               </div>
+              <div class="flat-price-note" data-i18n="summary_flat_note">Đồng giá suất chiếu (không phụ thu VIP)</div>
             </div>
 
-            <button class="btn btn-primary btn-block" id="confirmBookingBtn" disabled>
-              Xác nhận đặt vé
-            </button>
-          </div>
+            <button type="button" class="btn btn-primary btn-block" id="confirmBookingBtn" disabled data-i18n="confirm_booking_btn">Xác nhận đặt vé</button>
+          </aside>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ================= MODAL: VÉ XÁC NHẬN (THÀNH CÔNG) ================= -->
-  <div class="modal-backdrop" id="ticketSuccessModal">
-    <div class="modal-card" style="max-width:480px;">
-      <div class="modal-header">
-        <h3 class="modal-title">🎉 Đặt Vé Thành Công!</h3>
-        <button class="modal-close-btn" onclick="App.closeModal('ticketSuccessModal')">&times;</button>
+  <!-- ================= MODAL: BOARDING PASS TICKET (STEP 3) ================= -->
+  <div class="modal-backdrop" id="ticketSuccessModal" role="dialog" aria-modal="true" aria-labelledby="ticketSuccessHeading">
+    <div class="modal-card modal-ticket">
+      <div class="modal-header no-print">
+        <h3 class="modal-title" id="ticketSuccessHeading" data-i18n="ticket_success_title">Đặt Vé Thành Công!</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="ticketSuccessModal" data-i18n-aria-label="modal_close" aria-label="Đóng">&times;</button>
       </div>
       <div class="modal-body">
-        <div class="ticket-card">
+        <div class="ticket-card" id="boardingPassCard">
           <div class="ticket-header">
-            <div style="font-size:0.8rem;text-transform:uppercase;color:var(--text-muted);letter-spacing:1px;">Mã đặt vé điện tử</div>
-            <div class="ticket-code" id="ticketConfirmCode">#BK-000000</div>
+            <div class="ticket-status-pill" id="ticketConfirmStatusBadge">Đã xác nhận (PostgreSQL)</div>
+            <div class="ticket-code-label" data-i18n="ticket_code_label">MÃ ĐẶT VÉ ĐIỆN TỬ</div>
+            <div class="ticket-code-row">
+              <div class="ticket-code" id="ticketConfirmCode">BK-000000</div>
+              <button type="button" class="btn btn-secondary btn-xs no-print" id="ticketCopyCodeBtn" data-i18n="ticket_copy_code">Sao chép mã</button>
+            </div>
           </div>
 
-          <!-- QR code visual -->
-          <div class="qr-box">
-            <svg viewBox="0 0 100 100" width="100%" height="100%">
-              <rect width="100" height="100" fill="#fff" />
-              <path d="M10 10h30v30h-30z M60 10h30v30h-30z M10 60h30v30h-30z M18 18h14v14h-14z M68 18h14v14h-14z M18 68h14v14h-14z M50 20h5v10h-5z M50 50h15v10h-15z M70 50h20v5h-20z M70 65h10v25h-10z M50 70h15v20h-15z" fill="#000"/>
-            </svg>
-          </div>
+          <div class="qr-box" id="ticketQrBox"></div>
 
-          <div style="text-align:left;display:flex;flex-direction:column;gap:0.4rem;font-size:0.9rem;margin-top:1rem;">
-            <div><strong style="color:var(--text-muted);">Phim:</strong> <span id="ticketConfirmMovie" style="color:#fff;font-weight:700;">--</span></div>
-            <div><strong style="color:var(--text-muted);">Phòng chiếu:</strong> <span id="ticketConfirmTheater">--</span></div>
-            <div><strong style="color:var(--text-muted);">Suất chiếu:</strong> <span id="ticketConfirmTime">--</span></div>
-            <div><strong style="color:var(--text-muted);">Ghế:</strong> <span id="ticketConfirmSeats" style="color:var(--accent-green);font-weight:700;">--</span></div>
-            <div style="margin-top:0.4rem;border-top:1px dashed var(--border-subtle);padding-top:0.4rem;">
-              <strong style="color:var(--text-muted);">Tổng tiền:</strong> <span id="ticketConfirmTotal" style="color:var(--accent-gold);font-weight:700;font-size:1.1rem;">--</span>
+          <div class="ticket-perforation" aria-hidden="true"></div>
+
+          <div class="ticket-meta-grid">
+            <div class="ticket-meta-item">
+              <span class="ticket-meta-label" data-i18n="ticket_movie_label">Phim</span>
+              <strong class="ticket-meta-val" id="ticketConfirmMovie">--</strong>
+            </div>
+            <div class="ticket-meta-item">
+              <span class="ticket-meta-label" data-i18n="ticket_theater_label">Phòng chiếu</span>
+              <strong class="ticket-meta-val" id="ticketConfirmTheater">--</strong>
+            </div>
+            <div class="ticket-meta-item">
+              <span class="ticket-meta-label" data-i18n="ticket_time_label">Suất chiếu</span>
+              <strong class="ticket-meta-val mono-val" id="ticketConfirmTime">--</strong>
+            </div>
+            <div class="ticket-meta-item">
+              <span class="ticket-meta-label" data-i18n="ticket_seats_label">Ghế</span>
+              <strong class="ticket-meta-val ticket-seats-highlight mono-val" id="ticketConfirmSeats">--</strong>
+            </div>
+            <div class="ticket-meta-item ticket-meta-total">
+              <span class="ticket-meta-label" data-i18n="ticket_total_label">Tổng tiền</span>
+              <strong class="ticket-total-val mono-val" id="ticketConfirmTotal">--</strong>
             </div>
           </div>
         </div>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="App.closeModal('ticketSuccessModal')">Đóng</button>
-        <button class="btn btn-primary" onclick="App.closeModal('ticketSuccessModal'); App.openMyBookingsModal();">Xem vé của tôi</button>
+      <div class="modal-footer modal-footer-wrap no-print">
+        <button type="button" class="btn btn-outline btn-sm" id="ticketDownloadPngBtn">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span data-i18n="ticket_download_png">Tải ảnh PNG</span>
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="ticketPrintBtn">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          <span data-i18n="ticket_print_pdf">In / Lưu PDF</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" data-close-modal="ticketSuccessModal" data-i18n="modal_close">Đóng</button>
+        <button type="button" class="btn btn-primary btn-sm" id="ticketViewWalletBtn" data-i18n="ticket_view_wallet">Vé của tôi</button>
       </div>
     </div>
   </div>
 
-  <!-- ================= MODAL: ĐĂNG NHẬP / ĐĂNG KÝ ================= -->
-  <div class="modal-backdrop" id="authModal">
-    <div class="modal-card" style="max-width:440px;">
+  <!-- ================= MODAL: AUTHENTICATION ================= -->
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalHeading">
+    <div class="modal-card modal-sm">
       <div class="modal-header">
-        <h3 class="modal-title">Tài Khoản CineCloud</h3>
-        <button class="modal-close-btn" onclick="App.closeModal('authModal')">&times;</button>
+        <h3 class="modal-title" id="authModalHeading" data-i18n="auth_modal_title">Tài Khoản CineCloud</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="authModal" data-i18n-aria-label="modal_close" aria-label="Đóng">&times;</button>
       </div>
       <div class="modal-body">
-        <div class="auth-tabs">
-          <button type="button" class="auth-tab-btn active" id="tabLoginBtn">Đăng nhập</button>
-          <button type="button" class="auth-tab-btn" id="tabRegisterBtn">Đăng ký mới</button>
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab-btn active" id="tabLoginBtn" role="tab" aria-selected="true" data-i18n="auth_tab_login">Đăng nhập</button>
+          <button type="button" class="auth-tab-btn" id="tabRegisterBtn" role="tab" aria-selected="false" data-i18n="auth_tab_register">Đăng ký mới</button>
         </div>
 
-        <!-- Form Đăng nhập -->
+        <!-- Login Form (no pre-filled invalid credentials!) -->
         <div id="loginFormContainer">
           <form id="loginForm">
             <div class="form-group">
-              <label class="form-label" for="loginEmail">Email</label>
-              <input type="email" id="loginEmail" class="form-control" placeholder="user@example.com" required value="user@example.com">
+              <label class="form-label" for="loginEmail" data-i18n="auth_email_label">Email</label>
+              <input type="email" id="loginEmail" class="form-control" data-i18n-placeholder="auth_email_ph" placeholder="ten@example.com" required autocomplete="email">
             </div>
             <div class="form-group">
-              <label class="form-label" for="loginPassword">Mật khẩu</label>
-              <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required value="123456">
+              <label class="form-label" for="loginPassword" data-i18n="auth_password_label">Mật khẩu</label>
+              <div class="password-input-wrap">
+                <input type="password" id="loginPassword" class="form-control" data-i18n-placeholder="auth_password_ph" placeholder="Nhập mật khẩu" required autocomplete="current-password">
+                <button type="button" class="pw-toggle-btn" data-toggle-pw="loginPassword" aria-label="Show password">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                </button>
+              </div>
             </div>
-            <button type="submit" class="btn btn-primary btn-block" style="margin-top:1.5rem;">Đăng nhập ngay</button>
+            <button type="submit" class="btn btn-primary btn-block" id="loginSubmitBtn" data-i18n="auth_login_submit">Đăng nhập ngay</button>
+            <button type="button" class="btn btn-outline btn-block demo-quickfill-btn" id="demoQuickFillBtn" hidden data-i18n="auth_demo_quickfill">Điền nhanh tài khoản Demo</button>
           </form>
         </div>
 
-        <!-- Form Đăng ký -->
-        <div id="registerFormContainer" style="display:none;">
+        <!-- Register Form -->
+        <div id="registerFormContainer" hidden>
           <form id="registerForm">
             <div class="form-group">
-              <label class="form-label" for="regFullName">Họ và tên</label>
-              <input type="text" id="regFullName" class="form-control" placeholder="Nguyễn Văn A" required>
+              <label class="form-label" for="regFullName" data-i18n="auth_fullname_label">Họ và tên</label>
+              <input type="text" id="regFullName" class="form-control" data-i18n-placeholder="auth_fullname_ph" placeholder="Nguyễn Văn A" required autocomplete="name">
             </div>
             <div class="form-group">
-              <label class="form-label" for="regEmail">Email</label>
-              <input type="email" id="regEmail" class="form-control" placeholder="user@example.com" required>
+              <label class="form-label" for="regEmail" data-i18n="auth_email_label">Email</label>
+              <input type="email" id="regEmail" class="form-control" data-i18n-placeholder="auth_email_ph" placeholder="ten@example.com" required autocomplete="email">
             </div>
             <div class="form-group">
-              <label class="form-label" for="regPassword">Mật khẩu</label>
-              <input type="password" id="regPassword" class="form-control" placeholder="Tối thiểu 6 ký tự" required minlength="6">
+              <label class="form-label" for="regPassword" data-i18n="auth_password_label">Mật khẩu</label>
+              <div class="password-input-wrap">
+                <input type="password" id="regPassword" class="form-control" data-i18n-placeholder="auth_password_reg_ph" placeholder="Tối thiểu 6 ký tự" required minlength="6" autocomplete="new-password">
+                <button type="button" class="pw-toggle-btn" data-toggle-pw="regPassword" aria-label="Show password">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                </button>
+              </div>
+              <div class="pw-strength-meter" id="regPasswordStrength">
+                <div class="pw-strength-bar"><span id="regPasswordBarFill"></span></div>
+                <span class="pw-strength-text" id="regPasswordStrengthText"></span>
+              </div>
             </div>
             <div class="form-group">
-              <label class="form-label" for="regConfirmPassword">Xác nhận mật khẩu</label>
-              <input type="password" id="regConfirmPassword" class="form-control" placeholder="Nhập lại mật khẩu" required minlength="6">
+              <label class="form-label" for="regConfirmPassword" data-i18n="auth_confirm_label">Xác nhận mật khẩu</label>
+              <div class="password-input-wrap">
+                <input type="password" id="regConfirmPassword" class="form-control" data-i18n-placeholder="auth_confirm_ph" placeholder="Nhập lại mật khẩu" required minlength="6" autocomplete="new-password">
+                <button type="button" class="pw-toggle-btn" data-toggle-pw="regConfirmPassword" aria-label="Show password">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                </button>
+              </div>
+              <div class="pw-match-feedback" id="regConfirmFeedback"></div>
             </div>
-            <button type="submit" class="btn btn-primary btn-block" style="margin-top:1.5rem;">Tạo tài khoản</button>
+            <button type="submit" class="btn btn-primary btn-block" id="registerSubmitBtn" data-i18n="auth_register_submit">Tạo tài khoản</button>
           </form>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ================= MODAL: VÉ CỦA TÔI ================= -->
-  <div class="modal-backdrop" id="myBookingsModal">
+  <!-- ================= MODAL: TICKET WALLET 2.0 (MY TICKETS) ================= -->
+  <div class="modal-backdrop" id="myBookingsModal" role="dialog" aria-modal="true" aria-labelledby="myBookingsHeading">
     <div class="modal-card modal-lg">
       <div class="modal-header">
-        <h3 class="modal-title">🎟️ Lịch Sử Vé Của Tôi</h3>
-        <button class="modal-close-btn" onclick="App.closeModal('myBookingsModal')">&times;</button>
+        <h3 class="modal-title" id="myBookingsHeading" data-i18n="wallet_title">Vé Của Tôi</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="myBookingsModal" data-i18n-aria-label="modal_close" aria-label="Đóng">&times;</button>
       </div>
-      <div class="modal-body" id="myBookingsList">
-        <!-- Render từ App.openMyBookingsModal() -->
+      <div class="modal-body">
+        <div class="wallet-stats-grid" id="walletStatsGrid">
+          <div class="wallet-stat-card">
+            <span class="wallet-stat-label" data-i18n="wallet_stat_orders">Tổng đơn vé</span>
+            <strong class="wallet-stat-value mono-val" id="walletStatOrders">0</strong>
+          </div>
+          <div class="wallet-stat-card">
+            <span class="wallet-stat-label" data-i18n="wallet_stat_seats">Tổng số ghế</span>
+            <strong class="wallet-stat-value mono-val" id="walletStatSeats">0</strong>
+          </div>
+          <div class="wallet-stat-card">
+            <span class="wallet-stat-label" data-i18n="wallet_stat_spent">Tổng chi tiêu</span>
+            <strong class="wallet-stat-value mono-val" id="walletStatSpent">0 ₫</strong>
+          </div>
+        </div>
+
+        <div class="wallet-controls">
+          <div class="wallet-tabs" id="walletTabs" role="tablist">
+            <button type="button" class="wallet-tab-btn active" data-wallet-tab="all" data-i18n="wallet_tab_all">Tất cả</button>
+            <button type="button" class="wallet-tab-btn" data-wallet-tab="upcoming" data-i18n="wallet_tab_upcoming">Sắp chiếu</button>
+            <button type="button" class="wallet-tab-btn" data-wallet-tab="past" data-i18n="wallet_tab_past">Đã chiếu</button>
+          </div>
+          <input type="text" id="walletSearchInput" class="form-control wallet-search-input" data-i18n-placeholder="wallet_search_ph" placeholder="Tìm mã BK-..., tên phim, ghế...">
+        </div>
+
+        <div id="myBookingsList"></div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="App.closeModal('myBookingsModal')">Đóng</button>
+        <button type="button" class="btn btn-secondary" data-close-modal="myBookingsModal" data-i18n="modal_close">Đóng</button>
       </div>
     </div>
   </div>
 
-  <!-- ================= MODAL: CHẨN ĐOÁN & CẤU HÌNH BACKEND ================= -->
-  <div class="modal-backdrop" id="diagnosticModal">
-    <div class="modal-card">
+  <!-- ================= MODAL: CLOUD DIAGNOSTICS & CONCURRENCY LAB (PACK C) ================= -->
+  <div class="modal-backdrop" id="diagnosticModal" role="dialog" aria-modal="true" aria-labelledby="diagModalHeading">
+    <div class="modal-card modal-lg">
       <div class="modal-header">
-        <h3 class="modal-title">⚙️ Trạng Thái & Cấu Hình Backend</h3>
-        <button class="modal-close-btn" onclick="App.closeModal('diagnosticModal')">&times;</button>
+        <h3 class="modal-title" id="diagModalHeading" data-i18n="diag_title">Cloud Diagnostics & Concurrency Lab</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="diagnosticModal" data-i18n-aria-label="modal_close" aria-label="Đóng">&times;</button>
       </div>
       <div class="modal-body">
-        <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:1rem;margin-bottom:1.25rem;">
-          <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:0.4rem;">Trạng thái kiểm tra (/health):</div>
-          <div id="diagHealthResult" style="font-size:0.95rem;">Đang kiểm tra...</div>
+        <div class="diag-tabs" role="tablist">
+          <button type="button" class="diag-tab-btn active" id="diagTabHealthBtn" data-diag-tab="health" data-i18n="diag_tab_health">Trạng thái & Tốc độ</button>
+          <button type="button" class="diag-tab-btn" id="diagTabRaceBtn" data-diag-tab="race" data-i18n="diag_tab_race">Concurrency Lab (6 Request)</button>
+          <button type="button" class="diag-tab-btn" id="diagTabShareBtn" data-diag-tab="share" data-i18n="diag_tab_share">QR Chia Sẻ (Slide 19)</button>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="diagApiUrlInput">Địa chỉ Backend API (Base URL):</label>
-          <input type="text" id="diagApiUrlInput" class="form-control" placeholder="Ví dụ: http://localhost:3000 hoặc https://movie-booking.onrender.com">
-          <small style="color:var(--text-dim);font-size:0.8rem;display:block;margin-top:0.35rem;">
-            Để trống để tự động nhận diện theo máy chủ phục vụ (hỗ trợ mọi cổng và domain).
-          </small>
+        <!-- Panel 1: Health, Sparkline, Burst & Base URL -->
+        <div class="diag-panel" id="diagPanelHealth">
+          <div class="diag-status-card">
+            <div class="diag-status-label" data-i18n="diag_health_label">Trạng thái kết nối (/health):</div>
+            <div id="diagHealthResult" class="diag-health-result">Đang kiểm tra...</div>
+          </div>
+
+          <div class="diag-spark-card">
+            <div class="diag-spark-header">
+              <strong data-i18n="diag_sparkline_title">Biểu đồ độ trễ /health (ms)</strong>
+              <div class="diag-spark-actions">
+                <label class="inline-check">
+                  <input type="checkbox" id="diagAutoPingCheckbox">
+                  <span data-i18n="diag_autoping_label">Tự động ping mỗi 5 giây</span>
+                </label>
+                <button type="button" class="btn btn-outline btn-xs" id="diagPingNowBtn" data-i18n="diag_ping_now">Ping ngay</button>
+              </div>
+            </div>
+            <div class="diag-sparkline-box" id="diagSparklineBox"></div>
+            <div class="diag-burst-row">
+              <button type="button" class="btn btn-secondary btn-sm" id="diagBurstBtn" data-i18n="diag_burst_btn">Đo Burst 5 Request (min / avg / p95)</button>
+              <div class="diag-burst-result mono-val" id="diagBurstResult"></div>
+            </div>
+          </div>
+
+          <div class="diag-config-box">
+            <div class="form-group">
+              <label class="form-label" for="diagApiUrlInput" data-i18n="diag_api_url_label">Địa chỉ Backend API (Base URL):</label>
+              <input type="text" id="diagApiUrlInput" class="form-control" data-i18n-placeholder="diag_api_url_ph" placeholder="Ví dụ: http://localhost:3000 hoặc https://movie-booking.onrender.com">
+              <small class="form-hint" data-i18n="diag_api_url_hint">Để trống để tự động nhận diện theo máy chủ phục vụ.</small>
+            </div>
+
+            <label class="demo-toggle-card">
+              <input type="checkbox" id="diagForceDemoCheckbox">
+              <span data-i18n="diag_demo_checkbox">Bật chế độ Demo Offline (Trải nghiệm giao diện với dữ liệu mẫu)</span>
+            </label>
+          </div>
         </div>
 
-        <div class="form-group" style="display:flex;align-items:center;gap:0.75rem;margin-top:1rem;background:rgba(255,255,255,0.03);padding:0.75rem;border-radius:var(--radius-md);border:1px solid var(--border-subtle);">
-          <input type="checkbox" id="diagForceDemoCheckbox" style="width:18px;height:18px;cursor:pointer;">
-          <label for="diagForceDemoCheckbox" style="font-size:0.88rem;cursor:pointer;user-select:none;color:var(--text-main);">
-            <strong>Bật chế độ Demo Offline</strong> (Trải nghiệm toàn diện không cần Database)
-          </label>
+        <!-- Panel 2: 6-Request Race-Condition Visualizer -->
+        <div class="diag-panel" id="diagPanelRace" hidden>
+          <p class="diag-race-intro" data-i18n="diag_race_intro">Mô phỏng 6 người cùng bấm đặt 1 ghế tại một thời điểm.</p>
+          <div class="diag-race-controls">
+            <div class="form-group">
+              <label class="form-label" for="raceShowtimeSelect" data-i18n="diag_race_showtime">Suất chiếu kiểm thử</label>
+              <select id="raceShowtimeSelect" class="form-control"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="raceSeatSelect" data-i18n="diag_race_seat">Ghế tranh chấp</label>
+              <select id="raceSeatSelect" class="form-control"></select>
+            </div>
+          </div>
+
+          <div class="inline-alert" id="raceModeBanner"></div>
+
+          <button type="button" class="btn btn-primary" id="runRaceTestBtn" data-i18n="diag_race_run_btn">Chạy 6 Request Đồng Thời</button>
+          <div class="race-summary-bar" id="raceSummaryBar" hidden></div>
+          <div class="race-results-grid" id="raceResultsGrid"></div>
         </div>
 
-        <div style="border-top:1px solid var(--border-subtle);padding-top:1rem;font-size:0.85rem;color:var(--text-muted);">
-          📖 <strong>Tài liệu kỹ thuật:</strong> Xem toàn bộ đặc tả API và kiến trúc tại thư mục <code>doc/</code> hoặc <code>docs/</code> trong mã nguồn.
+        <!-- Panel 3: Slide 19 Live Website Share QR -->
+        <div class="diag-panel" id="diagPanelShare" hidden>
+          <div class="share-qr-card">
+            <h4 data-i18n="diag_share_title">Quét mã QR để mở CineCloud trên điện thoại</h4>
+            <div class="share-qr-box" id="shareQrBox"></div>
+            <div class="share-url-pill mono-val" id="shareUrlText"></div>
+            <div class="share-qr-actions">
+              <button type="button" class="btn btn-outline btn-sm" id="shareCopyUrlBtn" data-i18n="diag_share_copy">Sao chép liên kết</button>
+              <button type="button" class="btn btn-primary btn-sm" id="shareDownloadQrBtn" data-i18n="diag_share_download">Tải QR PNG</button>
+            </div>
+          </div>
         </div>
       </div>
+
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="App.closeModal('diagnosticModal')">Đóng</button>
-        <button class="btn btn-primary" onclick="App.saveCustomApiUrl()">Lưu cấu hình</button>
+        <button type="button" class="btn btn-secondary" data-close-modal="diagnosticModal" data-i18n="modal_close">Đóng</button>
+        <button type="button" class="btn btn-primary" id="diagSaveBtn" data-i18n="diag_save_btn">Lưu & Kiểm tra lại</button>
       </div>
     </div>
   </div>
 
   <!-- ================= TOAST NOTIFICATION CONTAINER ================= -->
-  <div class="toast-container" id="toastContainer"></div>
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <!-- ================= FOOTER ================= -->
-  <footer class="site-footer">
+  <footer class="site-footer no-print">
     <div class="footer-content">
       <div>
-        <div style="font-weight:700;color:#fff;">CineCloud Movie Booking</div>
-        <div>Đồ án môn Cloud Computing - Node.js + Express + PostgreSQL</div>
+        <div class="footer-brand" data-i18n="footer_title">CineCloud Movie Booking</div>
+        <div class="footer-sub" data-i18n="footer_subtitle">Đồ án Cloud Computing • Node.js + Express + PostgreSQL + Render</div>
       </div>
       <div class="footer-links">
-        <a href="#catalogSection">Phim đang chiếu</a>
-        <a href="javascript:void(0)" onclick="App.openDiagnosticModal()">Chẩn đoán API</a>
-        <a href="javascript:void(0)" onclick="App.openMyBookingsModal()">Vé của tôi</a>
+        <a href="#catalogSection" data-i18n="catalog_title">Phim Đang Chiếu</a>
+        <button type="button" class="footer-link-btn" id="footerDiagBtn" data-i18n="hero_diagnostics">Cloud & API Lab</button>
+        <button type="button" class="footer-link-btn" id="footerTicketsBtn" data-i18n="btn_my_tickets">Vé của tôi</button>
       </div>
     </div>
-    <div style="max-width:1280px;margin:1.5rem auto 0;text-align:center;font-size:0.8rem;color:var(--text-dim);">
+    <div class="footer-team" data-i18n="footer_team">
       Thành viên thực hiện: Trần Quốc Phước • Huỳnh Hoàng Lâm • Hồ Minh Nhật • Nguyễn Đình Minh
     </div>
   </footer>
 
   <!-- ================= SCRIPTS ================= -->
+  <script src="js/i18n.js"></script>
+  <script src="js/posters.js"></script>
+  <script src="js/qr.js"></script>
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/seats.js"></script>
