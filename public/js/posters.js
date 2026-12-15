@@ -7,43 +7,69 @@
 
 const Posters = (() => {
   function escapeHtml(val) {
-    if (val === null || val === undefined) return '';
+    if (val === null || val === undefined) return "";
     return String(val)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
   }
 
-  const LOCAL_POSTER_PATH_RE = /^\/?images\/posters\/[a-z0-9._-]+\.(jpg|jpeg|png|webp)$/i;
+  const LOCAL_POSTER_PATH_RE =
+    /^\/?images\/posters\/[a-z0-9._-]+\.(jpg|jpeg|png|webp)$/i;
 
   const CURATED_POSTER_ENTRIES = [
-    { keywords: ['avengers', 'endgame', 'biệt đội'], path: 'images/posters/avengers-endgame.jpg' },
-    { keywords: ['spider', 'no way home', 'người nhện'], path: 'images/posters/spiderman-no-way-home.jpg' },
-    { keywords: ['minion', 'monster', 'kẻ cắp mặt trăng'], path: 'images/posters/minions-and-monsters.jpg' },
-    { keywords: ['la la land', 'những kẻ khờ'], path: 'images/posters/la-la-land.jpg' },
-    { keywords: ['interstellar', 'hố đen'], path: 'images/posters/interstellar.jpg' },
-    { keywords: ['dune', 'hành tinh cát'], path: 'images/posters/dune-part-two.jpg' },
-    { keywords: ['inside out', 'mảnh ghép cảm xúc'], path: 'images/posters/inside-out-2.jpg' },
-    { keywords: ['oppenheimer'], path: 'images/posters/oppenheimer.jpg' }
+    {
+      keywords: ["avengers", "endgame", "biệt đội"],
+      path: "images/posters/avengers-endgame.jpg",
+    },
+    {
+      keywords: ["spider", "no way home", "người nhện"],
+      path: "images/posters/spiderman-no-way-home.jpg",
+    },
+    {
+      keywords: ["minion", "monster", "kẻ cắp mặt trăng"],
+      path: "images/posters/minions-and-monsters.jpg",
+    },
+    {
+      keywords: ["la la land", "những kẻ khờ"],
+      path: "images/posters/la-la-land.jpg",
+    },
+    {
+      keywords: ["interstellar", "hố đen"],
+      path: "images/posters/interstellar.jpg",
+    },
+    {
+      keywords: ["dune", "hành tinh cát"],
+      path: "images/posters/dune-part-two.jpg",
+    },
+    {
+      keywords: ["inside out", "mảnh ghép cảm xúc"],
+      path: "images/posters/inside-out-2.jpg",
+    },
+    { keywords: ["oppenheimer"], path: "images/posters/oppenheimer.jpg" },
   ];
 
-  const CURATED_POSTER_LIST = CURATED_POSTER_ENTRIES.map(e => e.path);
+  const CURATED_POSTER_LIST = CURATED_POSTER_ENTRIES.map((e) => e.path);
 
   /**
    * Strict URL sanitizer: accepts http:/https: URLs and vetted local poster paths only.
    */
   function isSafePosterUrl(url) {
-    if (typeof url !== 'string') return false;
+    if (typeof url !== "string") return false;
     const trimmed = url.trim();
     if (!trimmed) return false;
-    if (!trimmed.includes('..') && !trimmed.startsWith('//') && LOCAL_POSTER_PATH_RE.test(trimmed)) {
+    if (
+      !trimmed.includes("..") &&
+      !trimmed.startsWith("//") &&
+      LOCAL_POSTER_PATH_RE.test(trimmed)
+    ) {
       return true;
     }
     try {
       const parsed = new URL(trimmed);
-      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+      return parsed.protocol === "http:" || parsed.protocol === "https:";
     } catch (e) {
       return false;
     }
@@ -53,19 +79,18 @@ const Posters = (() => {
    * Maps movies with blank poster_url (e.g. seed.sql rows) to curated local posters.
    */
   function resolveCuratedPosterUrl(movie) {
-    const title = String(movie?.title || '').toLowerCase();
+    const title = String(movie?.title || "").toLowerCase();
     for (const entry of CURATED_POSTER_ENTRIES) {
-      if (entry.keywords.some(kw => title.includes(kw))) {
+      if (entry.keywords.some((kw) => title.includes(kw))) {
         return entry.path;
       }
     }
-    const idx = Math.abs(Number(movie?.id) || hashString(title)) % CURATED_POSTER_LIST.length;
-    return CURATED_POSTER_LIST[idx];
+    return null;
   }
 
   function hashString(str) {
     let h = 2166136261;
-    const s = String(str || 'cinecloud');
+    const s = String(str || "cinecloud");
     for (let i = 0; i < s.length; i++) {
       h ^= s.charCodeAt(i);
       h = Math.imul(h, 16777619);
@@ -74,51 +99,124 @@ const Posters = (() => {
   }
 
   function getPaletteForMovie(movie) {
-    const genre = (movie?.genre || '').toLowerCase();
+    const genre = (movie?.genre || "").toLowerCase();
     if (
-      genre.includes('sci-fi') ||
-      genre.includes('scifi') ||
-      genre.includes('sci fi') ||
-      genre.includes('science') ||
-      genre.includes('viễn tưởng') ||
-      genre.includes('khoa học') ||
-      genre.includes('cosmic') ||
+      genre.includes("sci-fi") ||
+      genre.includes("scifi") ||
+      genre.includes("sci fi") ||
+      genre.includes("science") ||
+      genre.includes("viễn tưởng") ||
+      genre.includes("khoa học") ||
+      genre.includes("cosmic") ||
       /\bsci\b/.test(genre)
     ) {
-      return { bg1: '#090d26', bg2: '#1e1b4b', accent: '#38bdf8', accent2: '#a855f7', ink: '#ffffff', tag: 'SCI-FI / COSMIC' };
+      return {
+        bg1: "#090d26",
+        bg2: "#1e1b4b",
+        accent: "#38bdf8",
+        accent2: "#a855f7",
+        ink: "#ffffff",
+        tag: "SCI-FI / COSMIC",
+      };
     }
-    if (genre.includes('hành động') || genre.includes('action')) {
-      return { bg1: '#0f172a', bg2: '#31102f', accent: '#f43f5e', accent2: '#f59e0b', ink: '#ffffff', tag: 'ACTION / PREMIERE' };
+    if (genre.includes("hành động") || genre.includes("action")) {
+      return {
+        bg1: "#0f172a",
+        bg2: "#31102f",
+        accent: "#f43f5e",
+        accent2: "#f59e0b",
+        ink: "#ffffff",
+        tag: "ACTION / PREMIERE",
+      };
     }
-    if (genre.includes('hài') || genre.includes('comedy')) {
-      return { bg1: '#1e1b4b', bg2: '#7c2d12', accent: '#fbbf24', accent2: '#38bdf8', ink: '#ffffff', tag: 'COMEDY / FEATURE' };
+    if (genre.includes("hài") || genre.includes("comedy")) {
+      return {
+        bg1: "#1e1b4b",
+        bg2: "#7c2d12",
+        accent: "#fbbf24",
+        accent2: "#38bdf8",
+        ink: "#ffffff",
+        tag: "COMEDY / FEATURE",
+      };
     }
-    if (genre.includes('tình cảm') || genre.includes('romance') || genre.includes('drama')) {
-      return { bg1: '#1f1638', bg2: '#881337', accent: '#fb7185', accent2: '#fda4af', ink: '#ffffff', tag: 'ROMANCE / CINEMA' };
+    if (
+      genre.includes("tình cảm") ||
+      genre.includes("romance") ||
+      genre.includes("drama")
+    ) {
+      return {
+        bg1: "#1f1638",
+        bg2: "#881337",
+        accent: "#fb7185",
+        accent2: "#fda4af",
+        ink: "#ffffff",
+        tag: "ROMANCE / CINEMA",
+      };
     }
-    if (genre.includes('kinh dị') || genre.includes('horror') || genre.includes('thriller')) {
-      return { bg1: '#09090b', bg2: '#450a0a', accent: '#ef4444', accent2: '#a1a1aa', ink: '#fafafa', tag: 'THRILLER / NIGHT' };
+    if (
+      genre.includes("kinh dị") ||
+      genre.includes("horror") ||
+      genre.includes("thriller")
+    ) {
+      return {
+        bg1: "#09090b",
+        bg2: "#450a0a",
+        accent: "#ef4444",
+        accent2: "#a1a1aa",
+        ink: "#fafafa",
+        tag: "THRILLER / NIGHT",
+      };
     }
-    if (genre.includes('hoạt hình') || genre.includes('anim')) {
-      return { bg1: '#0c4a6e', bg2: '#312e81', accent: '#38bdf8', accent2: '#facc15', ink: '#ffffff', tag: 'ANIMATION / FAMILY' };
+    if (genre.includes("hoạt hình") || genre.includes("anim")) {
+      return {
+        bg1: "#0c4a6e",
+        bg2: "#312e81",
+        accent: "#38bdf8",
+        accent2: "#facc15",
+        ink: "#ffffff",
+        tag: "ANIMATION / FAMILY",
+      };
     }
     const fallbacks = [
-      { bg1: '#0f172a', bg2: '#1e293b', accent: '#e11d48', accent2: '#f59e0b', ink: '#ffffff', tag: 'CINECLOUD SELECT' },
-      { bg1: '#172554', bg2: '#3b0764', accent: '#f59e0b', accent2: '#60a5fa', ink: '#ffffff', tag: 'CINECLOUD FEATURE' },
-      { bg1: '#111827', bg2: '#064e3b', accent: '#10b981', accent2: '#fbbf24', ink: '#ffffff', tag: 'NOW SHOWING' }
+      {
+        bg1: "#0f172a",
+        bg2: "#1e293b",
+        accent: "#e11d48",
+        accent2: "#f59e0b",
+        ink: "#ffffff",
+        tag: "CINECLOUD SELECT",
+      },
+      {
+        bg1: "#172554",
+        bg2: "#3b0764",
+        accent: "#f59e0b",
+        accent2: "#60a5fa",
+        ink: "#ffffff",
+        tag: "CINECLOUD FEATURE",
+      },
+      {
+        bg1: "#111827",
+        bg2: "#064e3b",
+        accent: "#10b981",
+        accent2: "#fbbf24",
+        ink: "#ffffff",
+        tag: "NOW SHOWING",
+      },
     ];
     return fallbacks[hashString(movie?.title || movie?.id) % fallbacks.length];
   }
 
   function wrapTitleLines(title, maxChars = 16, maxLines = 3) {
-    const words = String(title || 'CineCloud Movie').trim().split(/\s+/);
+    const words = String(title || "CineCloud Movie")
+      .trim()
+      .split(/\s+/);
     const lines = [];
-    let current = '';
+    let current = "";
     for (const w of words) {
       if (!current) {
         current = w;
-      } else if ((current + ' ' + w).length <= maxChars) {
-        current += ' ' + w;
+      } else if ((current + " " + w).length <= maxChars) {
+        current += " " + w;
       } else {
         lines.push(current);
         current = w;
@@ -128,8 +226,12 @@ const Posters = (() => {
     if (current && lines.length < maxLines) {
       lines.push(current);
     }
-    if (lines.length === maxLines && words.join(' ').length > lines.join(' ').length + 2) {
-      lines[maxLines - 1] = lines[maxLines - 1].slice(0, Math.max(3, maxChars - 1)) + '…';
+    if (
+      lines.length === maxLines &&
+      words.join(" ").length > lines.join(" ").length + 2
+    ) {
+      lines[maxLines - 1] =
+        lines[maxLines - 1].slice(0, Math.max(3, maxChars - 1)) + "…";
     }
     return lines;
   }
@@ -138,8 +240,8 @@ const Posters = (() => {
    * Generates deterministic 2:3 editorial SVG poster markup (safe escaped text).
    */
   function getProceduralPosterSvg(movie) {
-    const title = movie?.title || 'CineCloud Movie';
-    const genre = movie?.genre || 'Cinema';
+    const title = movie?.title || "CineCloud Movie";
+    const genre = movie?.genre || "Cinema";
     const duration = Number(movie?.duration_min) || 120;
     const seed = hashString(`${movie?.id || 0}-${title}`);
     const pal = getPaletteForMovie(movie);
@@ -150,8 +252,11 @@ const Posters = (() => {
     const cy = 140 + (seed % 50);
 
     const titleTspans = lines
-      .map((line, idx) => `<tspan x="24" dy="${idx === 0 ? 0 : 30}">${escapeHtml(line)}</tspan>`)
-      .join('');
+      .map(
+        (line, idx) =>
+          `<tspan x="24" dy="${idx === 0 ? 0 : 30}">${escapeHtml(line)}</tspan>`,
+      )
+      .join("");
 
     return `
       <svg class="procedural-poster-svg" viewBox="0 0 300 450" role="img" aria-label="${escapeHtml(title)}" xmlns="http://www.w3.org/2000/svg">
@@ -189,19 +294,30 @@ const Posters = (() => {
   }
 
   function buildPosterHtml(movie) {
-    const rawUrl = typeof movie?.poster_url === 'string' ? movie.poster_url.trim() : '';
+    const rawUrl =
+      typeof movie?.poster_url === "string" ? movie.poster_url.trim() : "";
     if (rawUrl) {
       if (isSafePosterUrl(rawUrl)) {
-        return `<img class="movie-poster-img" src="${escapeHtml(rawUrl)}" alt="${escapeHtml(movie.title || 'Poster')}" data-movie-id="${escapeHtml(movie.id)}" loading="lazy">`;
+        return `<img class="movie-poster-img" src="${escapeHtml(rawUrl)}" alt="${escapeHtml(movie.title || "Poster")}" data-movie-id="${escapeHtml(movie.id)}" loading="lazy">`;
       }
       // Explicitly rejected unsafe/invalid non-empty URL -> always render safe procedural SVG
-      return getFallbackPosterHtml(movie?.title, movie?.genre, movie?.id, movie?.duration_min);
+      return getFallbackPosterHtml(
+        movie?.title,
+        movie?.genre,
+        movie?.id,
+        movie?.duration_min,
+      );
     }
     const curated = resolveCuratedPosterUrl(movie);
     if (curated && isSafePosterUrl(curated)) {
-      return `<img class="movie-poster-img" src="${escapeHtml(curated)}" alt="${escapeHtml(movie?.title || 'Poster')}" data-movie-id="${escapeHtml(movie?.id)}" loading="lazy">`;
+      return `<img class="movie-poster-img" src="${escapeHtml(curated)}" alt="${escapeHtml(movie?.title || "Poster")}" data-movie-id="${escapeHtml(movie?.id)}" loading="lazy">`;
     }
-    return getFallbackPosterHtml(movie?.title, movie?.genre, movie?.id, movie?.duration_min);
+    return getFallbackPosterHtml(
+      movie?.title,
+      movie?.genre,
+      movie?.id,
+      movie?.duration_min,
+    );
   }
 
   /**
@@ -209,19 +325,26 @@ const Posters = (() => {
    */
   function attachPosterFallbacks(rootEl, moviesById) {
     if (!rootEl) return;
-    rootEl.querySelectorAll('img.movie-poster-img').forEach(img => {
-      if (img.dataset.fallbackBound === 'true') return;
-      img.dataset.fallbackBound = 'true';
-      img.addEventListener('error', () => {
-        const mid = img.getAttribute('data-movie-id');
-        const movie = moviesById && moviesById.get ? moviesById.get(Number(mid)) : null;
-        const wrap = img.parentElement;
-        if (!wrap) return;
-        const fallbackDiv = document.createElement('div');
-        fallbackDiv.className = 'movie-poster-fallback';
-        fallbackDiv.innerHTML = getProceduralPosterSvg(movie || { id: mid, title: img.alt || 'CineCloud Movie' });
-        wrap.replaceChild(fallbackDiv, img);
-      }, { once: true });
+    rootEl.querySelectorAll("img.movie-poster-img").forEach((img) => {
+      if (img.dataset.fallbackBound === "true") return;
+      img.dataset.fallbackBound = "true";
+      img.addEventListener(
+        "error",
+        () => {
+          const mid = img.getAttribute("data-movie-id");
+          const movie =
+            moviesById && moviesById.get ? moviesById.get(Number(mid)) : null;
+          const wrap = img.parentElement;
+          if (!wrap) return;
+          const fallbackDiv = document.createElement("div");
+          fallbackDiv.className = "movie-poster-fallback";
+          fallbackDiv.innerHTML = getProceduralPosterSvg(
+            movie || { id: mid, title: img.alt || "CineCloud Movie" },
+          );
+          wrap.replaceChild(fallbackDiv, img);
+        },
+        { once: true },
+      );
     });
   }
 
@@ -232,13 +355,13 @@ const Posters = (() => {
     getProceduralPosterSvg,
     getFallbackPosterHtml,
     buildPosterHtml,
-    attachPosterFallbacks
+    attachPosterFallbacks,
   };
 })();
 
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   window.Posters = Posters;
 }
-if (typeof module !== 'undefined' && module.exports) {
+if (typeof module !== "undefined" && module.exports) {
   module.exports = Posters;
 }
