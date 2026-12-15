@@ -245,13 +245,18 @@ describe("CineCloud Frontend Architecture & Logic Tests", () => {
       const count = { hot: 0, upcoming: 0, classic: 0 };
       for (const m of movies) {
         count[App.getMovieSection(m)]++;
-        if (m.poster_url) {
-          assert.strictEqual(App.isSafePosterUrl(m.poster_url), true);
-          assert.strictEqual(
-            fs.existsSync(path.join(__dirname, "..", "public", m.poster_url)),
-            true,
-          );
-        }
+        assert.ok(m.poster_url, `Movie ${m.id} (${m.title}) must have a poster_url`);
+        assert.strictEqual(App.isSafePosterUrl(m.poster_url), true);
+        assert.strictEqual(
+          Posters.resolveCuratedPosterUrl({ id: m.id, title: m.title }),
+          m.poster_url,
+          `Curated keyword collision or missing match for ${m.title}`
+        );
+        assert.strictEqual(
+          fs.existsSync(path.join(__dirname, "..", "public", m.poster_url)),
+          true,
+          `Missing poster file for ${m.title}: ${m.poster_url}`
+        );
       }
       assert.deepStrictEqual(count, { hot: 12, upcoming: 8, classic: 10 });
       const st99 = await API.getShowtimes(99);
@@ -265,8 +270,8 @@ describe("CineCloud Frontend Architecture & Logic Tests", () => {
 
     it("should not borrow another poster for an unknown movie", () => {
       const html = Posters.buildPosterHtml({
-        id: 9,
-        title: "Bóng Đêm Cuối Phố",
+        id: 999,
+        title: "Phim Không Tồn Tại 999",
         genre: "Kinh dị",
         poster_url: null,
       });

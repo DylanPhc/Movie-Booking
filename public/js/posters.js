@@ -20,35 +20,36 @@ const Posters = (() => {
     /^\/?images\/posters\/[a-z0-9._-]+\.(jpg|jpeg|png|webp)$/i;
 
   const CURATED_POSTER_ENTRIES = [
-    {
-      keywords: ["avengers", "endgame", "biệt đội"],
-      path: "images/posters/avengers-endgame.jpg",
-    },
-    {
-      keywords: ["spider", "no way home", "người nhện"],
-      path: "images/posters/spiderman-no-way-home.jpg",
-    },
-    {
-      keywords: ["minion", "monster", "kẻ cắp mặt trăng"],
-      path: "images/posters/minions-and-monsters.jpg",
-    },
-    {
-      keywords: ["la la land", "những kẻ khờ"],
-      path: "images/posters/la-la-land.jpg",
-    },
-    {
-      keywords: ["interstellar", "hố đen"],
-      path: "images/posters/interstellar.jpg",
-    },
-    {
-      keywords: ["dune", "hành tinh cát"],
-      path: "images/posters/dune-part-two.jpg",
-    },
-    {
-      keywords: ["inside out", "mảnh ghép cảm xúc"],
-      path: "images/posters/inside-out-2.jpg",
-    },
+    { keywords: ["avengers", "endgame", "biệt đội"], path: "images/posters/avengers-endgame.jpg" },
+    { keywords: ["spider", "no way home", "người nhện"], path: "images/posters/spiderman-no-way-home.jpg" },
+    { keywords: ["minion", "monster", "kẻ cắp mặt trăng"], path: "images/posters/minions-and-monsters.jpg" },
+    { keywords: ["la la land", "những kẻ khờ"], path: "images/posters/la-la-land.jpg" },
+    { keywords: ["interstellar", "hố đen"], path: "images/posters/interstellar.jpg" },
+    { keywords: ["dune", "hành tinh cát"], path: "images/posters/dune-part-two.jpg" },
+    { keywords: ["inside out", "mảnh ghép cảm xúc"], path: "images/posters/inside-out-2.jpg" },
     { keywords: ["oppenheimer"], path: "images/posters/oppenheimer.jpg" },
+    { keywords: ["a quiet place", "day one", "vùng đất câm lặng"], path: "images/posters/a-quiet-place-day-one.jpg" },
+    { keywords: ["deadpool", "wolverine"], path: "images/posters/deadpool-and-wolverine.jpg" },
+    { keywords: ["wicked"], path: "images/posters/wicked.jpg" },
+    { keywords: ["wild robot", "robot hoang dã"], path: "images/posters/the-wild-robot.jpg" },
+    { keywords: ["fire and ash", "lửa và tro"], path: "images/posters/avatar-fire-and-ash.jpg" },
+    { keywords: ["way of water", "dòng chảy của nước"], path: "images/posters/avatar-way-of-water.jpg" },
+    { keywords: ["gladiator", "võ sĩ giác đấu"], path: "images/posters/gladiator-ii.jpg" },
+    { keywords: ["godzilla", "kong"], path: "images/posters/godzilla-x-kong.jpg" },
+    { keywords: ["kung fu panda"], path: "images/posters/kung-fu-panda-4.jpg" },
+    { keywords: ["moana"], path: "images/posters/moana-2.jpg" },
+    { keywords: ["sinners"], path: "images/posters/sinners.jpg" },
+    { keywords: ["we live in time"], path: "images/posters/we-live-in-time.jpg" },
+    { keywords: ["mission: impossible", "final reckoning", "nghiệp báo cuối cùng"], path: "images/posters/mission-impossible-final-reckoning.jpg" },
+    { keywords: ["zootopia"], path: "images/posters/zootopia-2.jpg" },
+    { keywords: ["f1:", "f1 the movie", "f1: the movie"], path: "images/posters/f1-movie.png" },
+    { keywords: ["lilo", "stitch"], path: "images/posters/lilo-and-stitch.jpg" },
+    { keywords: ["fantastic four", "bộ tứ siêu đẳng"], path: "images/posters/fantastic-four-first-steps.jpg" },
+    { keywords: ["titanic"], path: "images/posters/titanic.jpg" },
+    { keywords: ["inception"], path: "images/posters/inception.jpg" },
+    { keywords: ["dark knight", "kỵ sĩ bóng đêm"], path: "images/posters/the-dark-knight.jpg" },
+    { keywords: ["spirited away", "vùng đất linh hồn"], path: "images/posters/spirited-away.jpg" },
+    { keywords: ["parasite", "ký sinh trùng"], path: "images/posters/parasite.jpg" },
   ];
 
   const CURATED_POSTER_LIST = CURATED_POSTER_ENTRIES.map((e) => e.path);
